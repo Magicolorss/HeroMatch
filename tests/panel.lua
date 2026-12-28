@@ -21,7 +21,7 @@ function win:Show()end
 function win:GetItems()return controls end
 function win:Hide()end
 function disp:AddWindow(a,b)
-    assert(a.ID=="HeroMatchLive06" and a.WindowTitle:match("0%.7%.0$"))
+    assert(a.ID=="HeroMatchLive06" and a.WindowTitle:match("0%.7%.0 · Preview changes$"))
     return win
 end
 function disp:RunLoop()end
@@ -152,12 +152,12 @@ clicked("Toggle");assert(w.Run.Text=="Match 2 shots")
 clicked("Toggle");clicked("Run");assert(steps==0)
 w.Live.Checked=true;clicked("Run")
 assert(steps==2 and target.version=="Original" and second.version~="Original")
-assert(s.rows[2].Text[4]=="Live" and not hero.enabled and w.Restore.Enabled)
-assert(s.rows[2].Text[5]=="To review")
+assert(s.rows[2].Text[4]=="Copied" and not hero.enabled and w.Restore.Enabled)
+assert(s.rows[2].Text[5]=="To review" and w.Message.Text:find("Live bypass") and w.Message.Text:find("Check Match"))
 assert(not w.Run.Visible and w.Restore.Visible)
 assert(s.rows[2].TextColor[4].G>s.rows[2].TextColor[4].R)
 on.Shots.ItemDoubleClicked({item=s.rows[1]})
-assert(timeline.current==hero and w.Hint.Text:find("Live row"))
+assert(timeline.current==hero and w.Hint.Text:find("Copied row"))
 clicked("Toggle");assert(timeline.current==second and w.Hint.Text:find("1 of 1"))
 assert(s.rows[2].Text[5]=="Visited" and s.rows[2].ToolTip[5]:find("HeroMatch Live"))
 timeline.current=hero
@@ -237,8 +237,8 @@ do
     queueGroup()
     assert(w.Select.Text=="Exclude all" and w.Toggle.Text=="Exclude shot")
     w.Live.Checked=true;clicked("Run")
-    assert(w.Select.Text=="Previous Live" and w.Toggle.Text=="Next Live" and w.Restore.Enabled)
-    assert(w.Message.Text:match("Pause.*Scan Frames.*Check Match.*Freeze Live Match"))
+    assert(w.Select.Text=="Previous shot" and w.Toggle.Text=="Next shot" and w.Restore.Enabled)
+    assert(w.Message.Text:match("Copied.*Check Match.*Live bypass"))
     assert(s.rows[1].ToolTip[4]:find("OFX Status") and s.rows[1].ToolTip[4]:find("Locked"))
     clicked("Help")
     if not w.Guide.Visible then clicked("Help") end
@@ -284,7 +284,7 @@ do
         jump(i)
         assert(#seeks==count and w.Hint.Text:find(reason,1,true),w.Hint.Text)
     end
-    denied("Live row",3)
+    denied("Copied row",3)
     project.GetUniqueId=val("foreign");denied("Timeline changed");project.GetUniqueId=val("project")
     timeline.GetUniqueId=val("elsewhere");denied("Timeline changed");timeline.GetUniqueId=val("timeline")
     resolve.GetCurrentPage=val("edit");denied("Color page");resolve.GetCurrentPage=val("color")
@@ -321,7 +321,7 @@ do
     bmd.wait=oldWait
     jump();assert(timeline.current==target and w.Restore.Enabled and w.Hint.Text:match("1 of 2"))
     assert(writes==0 and target.version==targetName and second.version==secondName)
-    assert(s.rows[1].Text[4]=="Live" and s.rows[2].Text[4]=="Live" and not hero.enabled)
+    assert(s.rows[1].Text[4]=="Copied" and s.rows[2].Text[4]=="Copied" and not hero.enabled)
     for x,saved in pairs(methods)do for k,fn in pairs(saved)do x[k]=fn end end
     local count=#seeks
     clicked("Restore")

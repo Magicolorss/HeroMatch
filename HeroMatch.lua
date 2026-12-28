@@ -377,7 +377,7 @@ end
 local currentItem
 local function seekLive(plan,row)
     local tl=same(plan)
-    requireThat(row.state=="Live" and not row.omit,"Choose a Live row.")
+    requireThat(row.state=="Live" and not row.omit,"Choose a Copied row.")
     -- Re-resolve membership rather than trusting a cached handle after edits.
     requireThat(id(plan.h)==plan.hid and group(plan.h)==plan.group,"Hero, group or source changed.")
     local hero,target
@@ -666,7 +666,7 @@ end
 local function button(id,text,weight,tip,enabled,css)
     return ui:Button{ID=id,Text=text,ToolTip=tip,Weight=weight,Enabled=enabled~=false,StyleSheet=css or secondary}
 end
-local win=disp:AddWindow({ID="HeroMatchLive06",WindowTitle="HeroMatch Live   •   0.7.0",Geometry={380,155,744,490},
+local win=disp:AddWindow({ID="HeroMatchLive06",WindowTitle="HeroMatch Live   •   0.7.0 · Preview changes",Geometry={380,155,744,490},
     WindowFlags={Window=true,WindowStaysOnTopHint=true,WindowCloseButtonHint=true}},
     ui:VGroup{Spacing=8,
         ui:HGroup{Weight=0,Spacing=6,
@@ -696,6 +696,10 @@ local win=disp:AddWindow({ID="HeroMatchLive06",WindowTitle="HeroMatch Live   •
                 ToolTip="Use row numbers from the # column. Overlaps count once. Protected rows stay unchanged."},
             button("Include","Include",.9,"Add these numbers to your selection."),
             button("Pick","Select only",1.1,"Replace your selection with these numbers.")},
+        ui:HGroup{Weight=0,Spacing=8,
+            label("CloseWarning","Closing clears Restore history. Your grade versions stay in Resolve.",warning,3.4),
+            button("KeepOpen","Keep open",1.25,"Continue reviewing with Restore history available.",false,primary),
+            button("ConfirmClose","Close panel",1.25,"Close and clear Restore history for all passes.",false)},
         ui:HGroup{Weight=0,Spacing=8,label("Message","",muted,3.4),
             button("Restore","Restore versions",1.6,"Reselect the original local versions. The new versions stay available.",false),
             button("Stop","Stop",1,"Stop before the next shot. Completed versions stay available.",false),
@@ -708,7 +712,28 @@ local history={} -- keep earlier recoverable passes until explicitly restored
 local phase,showHelp,cancel,closing="idle",false,false,false
 local function busy() return phase=="running" or phase=="restoring" end
 local function plural(n,s) return n.." "..s..(n==1 and "" or "s") end
+-- The Restore stack only exists in this dispatcher. Bind confirmation to
+-- the pending pass without replacing the review position or recovery note.
+local closePass,exiting
+local function closePrompt(pass)
+    closePass=pass
+    local show=pass~=nil
+    w.CloseWarning.Visible=show
+    w.KeepOpen.Visible=show;w.KeepOpen.Enabled=show
+    w.ConfirmClose.Visible=show;w.ConfirmClose.Enabled=show
+end
+closePrompt(nil)
+local function dismissClose()
+    if closePass then closePrompt(nil) end
+end
+local function exitPanel()
+    if exiting then return end
+    exiting=true
+    dismissClose()
+    win:Hide();disp:ExitLoop()
+end
 local function note(str,bad)
+    dismissClose()
     w.Message.StyleSheet=bad and warning or muted
     w.Message.Text=str
 end
@@ -717,7 +742,7 @@ local function guide()
     w.Help.Text=showHelp and "Hide guide" or "Guide"
     if browsing then
         local navigation=reviewPass and "Next unvisited skips shots you’ve already visited. A blocked jump stays unvisited.\n" or ""
-        w.Guide.Text=navigation.."1   Pause on the target. Read Live or Locked in its OFX Status. The list shows the original pass.\n"..
+        w.Guide.Text=navigation.."1   Pause on the target. Check its OFX Status. The list shows the original pass.\n"..
             "2   For 3 or 5 frames, press Scan Frames and wait for the playhead to return. Skip this for Single frame.\n"..
             "3   Press Check Match. To lock a Live shot, press Freeze Live Match within a minute of scanning."
         return
@@ -738,14 +763,14 @@ local inactive={R=.68,G=.69,B=.72,A=1}
 local function decorate(item,state,row)
     item.TextColor[4]=tint[state] or inactive
     item.ToolTip[1]=item.Text[1]
-    item.ToolTip[4]=state=="Live" and "Copied during this pass. Check the node’s OFX Status for Live or Locked." or state
+    item.ToolTip[4]=state=="Live" and "Use Check Match to read the OFX Status. A copy can be Live, Locked or bypassed." or state
     item.ToolTip[5]=state=="Live" and (item.Text[5].." · "..row.new) or
         (row.adjusted and state=="Ready" and "A nearby visible frame leaves room for as many neighbors as possible." or item.Text[5])
 end
 local function paint(row)
     local item=row.widget
     if not item then return end
-    item.Text[4]=row.state
+    item.Text[4]=row.state=="Live" and "Copied" or row.state
     item.Text[5]=row.state=="Live" and (row.visited and "Visited" or "To review") or row.reason or row.hold or (row.omit and "Your choice" or
         (row.state=="Not run" and "No change" or row.adjusted and "Visible sample" or "New version"))
     -- An optional visual detail must never interrupt a grade write or restore.
@@ -827,6 +852,7 @@ local function reviewLine(i,n,row)
 end
 local function visit(direction)
     if visiting then return end
+    dismissClose()
     local rows=liveRows()
     if #rows==0 then return end
     local i=indexOf(rows,focus)
@@ -836,7 +862,7 @@ local function visit(direction)
     elseif direction==0 then
         if not i then
             w.Hint.StyleSheet=muted
-            w.Hint.Text="Double-click a Live row to visit its sample frame."
+            w.Hint.Text="Double-click a Copied row to visit its sample frame."
             return
         end
     else
@@ -869,6 +895,7 @@ local function visit(direction)
         ("Check "..i.." of "..#rows.."    ·    "..tostring(err).."    ·    "..focus.name)
 end
 local function actions()
+    dismissClose()
     local ready=phase=="ready"
     local running=busy()
     local n=plan and selected(plan) or 0
@@ -913,10 +940,10 @@ local function actions()
     w.Select.Visible=picking or browse
     w.Toggle.Visible=picking or browse
     w.Select.Enabled=browse or (ready and #plan.list>0)
-    w.Select.Text=browse and "Previous Live" or (n==0 and "Include all" or "Exclude all")
+    w.Select.Text=browse and "Previous shot" or (n==0 and "Include all" or "Exclude all")
     w.Select.ToolTip="Change all eligible shots in this list."
     w.Toggle.Enabled=browse or (ready and focus~=nil and (focus.state=="Ready" or focus.state=="Excluded"))
-    w.Toggle.Text=browse and "Next Live" or (focus and focus.omit and "Include shot" or "Exclude shot")
+    w.Toggle.Text=browse and "Next shot" or (focus and focus.omit and "Include shot" or "Exclude shot")
     w.Toggle.ToolTip="Change only the selected row."
     reviewTips(rows)
     if ready then
@@ -1058,10 +1085,20 @@ function win.On.Select.Clicked()
     for _,r in ipairs(plan.list) do setOmit(r,exclude) end
     focus=nil;w.Hint.Text="Double-click a shot to include or exclude it.";actions()
 end
-function win.On.Help.Clicked() showHelp=not showHelp;guide() end
+function win.On.Help.Clicked() dismissClose();showHelp=not showHelp;guide() end
 function win.On.Refresh.Clicked() refresh() end
 function win.On.HeroMatchLive06.Close()
-    if busy() then cancel=true;closing=true else win:Hide();disp:ExitLoop() end
+    if exiting then return end
+    if busy() then cancel=true;closing=true;return end
+    if not last then exitPanel();return end
+    -- Repeated window-close events never count as confirmation.
+    win:Show()
+    closePrompt(last)
+end
+function win.On.KeepOpen.Clicked() dismissClose() end
+function win.On.ConfirmClose.Clicked()
+    if busy() or visiting or not closePass or closePass~=last then return end
+    exitPanel()
 end
 function win.On.Stop.Clicked()
     if busy() then cancel=true;w.Stop.Enabled=false;note("Stopping before the next shot…") end
@@ -1079,7 +1116,7 @@ function win.On.Run.Clicked()
     local p=plan
     local ok,msg=pcall(run,p,true,function(i,row,total)
         paint(row)
-        w.Summary.Text=string.format("%d of %d     ·     %d%%     ·     %d live",i,total,math.floor(100*i/total),#p.done)
+        w.Summary.Text=string.format("%d of %d     ·     %d%%     ·     %d copied",i,total,math.floor(100*i/total),#p.done)
         w.Hint.Text=row.tc.."    ·    "..row.name
         note("Leave the timeline on the Color page during the pass.")
         disp:StepLoop()
@@ -1101,19 +1138,19 @@ function win.On.Run.Clicked()
     p.review=reviewPass
     w.Summary.Text=result.."    ·    "..n.." of "..requested.." selected shots copied"
     w.Hint.StyleSheet=n>0 and selectedStyle or muted
-    w.Hint.Text=n>0 and "Use Next unvisited or double-click a Live row to visit its sample." or "No Live shots to review."
+    w.Hint.Text=n>0 and "Use Next unvisited or double-click a Copied row to visit its sample." or "No copies to review."
     if p.recovery and #p.recovery>n then
         note("A grade version needs recovery. Return to this timeline and click Restore versions.",true)
     elseif not ok then note(tostring(msg),true)
     elseif n==0 then note("No versions changed. Click Refresh to try again.")
-    else note("Pause on a Live target. For 3 or 5 frames, use Scan Frames and wait for return. Check Match → Freeze Live Match to lock.") end
+    else note("Copied means the node is present. Use Check Match on each shot. Live bypass leaves that frame unchanged.") end
     actions()
     if closing then
         closing=false
         if last then
             win:Show()
-            note("Stopped. Restore versions is available. Closing again clears session recovery.",true)
-        else disp:ExitLoop() end
+            note("Stopped. Keep this panel open to use Restore versions.",true)
+        else exitPanel() end
     end
 end
 function win.On.Restore.Clicked()
@@ -1166,4 +1203,4 @@ end
 win:Show()
 refresh()
 disp:RunLoop()
-win:Hide()
+if not exiting then win:Hide() end

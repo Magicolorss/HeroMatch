@@ -136,5 +136,112 @@ row(1);assert(s.rows[1].Text[5]=="New version")
 clicked("Choose");w.Numbers.Text="2-4";clicked("Include");clicked("AddShots")
 assert(w.Run.Text=="Match 12 shots" and writes==0)
 ]=])
+-- Counting begins after the mock panel's initial Show/RunLoop/Hide.
+local window=[=[
+local exits,hides,shows=0,0,0
+function disp:ExitLoop()exits=exits+1 end
+function win:Show()shows=shows+1 end
+function win:Hide()hides=hides+1 end
+local function prompt(expected)
+    assert(w.CloseWarning.Visible==expected and w.KeepOpen.Visible==expected
+        and w.ConfirmClose.Visible==expected and w.ConfirmClose.Enabled==expected
+        and w.KeepOpen.Enabled==expected,"unexpected close prompt")
+end
+local function request()
+    local before=shows
+    on.HeroMatchLive06.Close()
+    assert(hides==0 and exits==0 and shows>before,"pending history was discarded")
+    prompt(true)
+end
+]=]
+exercise("review close preserves recovery",window..[=[
+match(24);clicked("Unvisited")
+local summary,hint,message,position=w.Summary.Text,w.Hint.Text,w.Message.Text,seeks
+request();request()
+assert(w.CloseWarning.Text:find("Restore history") and w.Restore.Enabled)
+assert(w.Summary.Text==summary and w.Hint.Text==hint and w.Message.Text==message)
+clicked("KeepOpen");prompt(false)
+clicked("ConfirmClose") -- late click from a previous prompt
+assert(exits==0 and hides==0 and seeks==position and writes==12)
+request();clicked("Unvisited");prompt(false)
+clicked("ConfirmClose")
+assert(exits==0 and timeline.current==all[3] and w.Summary.Text:find("10 unvisited"))
+request();clicked("Refresh");prompt(false)
+clicked("ConfirmClose")
+assert(exits==0 and w.Restore.Text=="Restore last pass")
+request();clicked("Restore");prompt(false)
+assert(w.Unvisited.Enabled and s.rows[1].Text[5]=="Visited")
+request();clicked("Restore");checkRecovery(12);prompt(false)
+assert(exits==0 and hides==0)
+on.HeroMatchLive06.Close()
+assert(exits==1 and hides==1)
+]=])
+exercise("explicit close after blocked recovery",window..[=[
+match(25)
+all[2].g=other;clicked("Restore");checkRecovery(11)
+local summary,message,position=w.Summary.Text,w.Message.Text,seeks
+request();request()
+assert(w.Summary.Text==summary and w.Message.Text==message)
+clicked("ConfirmClose");clicked("ConfirmClose")
+assert(exits==1 and hides==1 and seeks==position and writes==12)
+assert(all[2].version~="Original" and all[3].version=="Original")
+]=])
+exercise("closing during a review jump",window..[=[
+match(24)
+local delayed=bmd.wait
+bmd.wait=function()
+    on.HeroMatchLive06.Close()
+    assert(shows>0 and exits==0)
+    clicked("ConfirmClose")
+end
+clicked("Unvisited");bmd.wait=delayed
+assert(exits==0 and hides==0 and timeline.current==all[2] and w.Summary.Text:find("11 unvisited"))
+clicked("Restore");checkRecovery(12)
+]=])
+exercise("close with an older pass on another queue",window..[=[
+match(25)
+hero.enabled=true;timeline.current=hero
+clicked("Refresh");clicked("AddShots")
+assert(w.Restore.Enabled and w.Restore.Text=="Restore last pass")
+request();timeline.GetUniqueId=val("another");clicked("Restore")
+prompt(false);clicked("ConfirmClose");assert(exits==0 and hides==0)
+request();clicked("KeepOpen")
+timeline.GetUniqueId=val("timeline");clicked("Restore");clicked("Restore")
+checkRecovery(12)
+]=])
+exercise("guard an eleven-shot pass behind a second pass",window..[=[
+prepare(25,12);row(12);w.Live.Checked=true;clicked("Run")
+assert(writes==11 and all[13].version=="Original")
+hero.enabled=true
+clicked("Refresh");clicked("AddShots")
+assert(w.Run.Text=="Match 1 shot")
+request()
+function disp:StepLoop()clicked("ConfirmClose")end
+w.Live.Checked=true;clicked("Run")
+assert(exits==0 and hides==0 and writes==12);prompt(false)
+request();clicked("Restore")
+assert(all[13].version=="Original" and all[2].version~="Original")
+assert(w.Restore.Enabled and w.Restore.Text=="Restore last pass")
+clicked("ConfirmClose");assert(exits==0 and hides==0)
+request();clicked("Restore");clicked("Restore")
+assert(not w.Restore.Enabled and exits==0)
+for i=2,13 do assert(all[i].version=="Original")end
+]=])
+exercise("guard interrupted first write without a completed copy",window..[=[
+prepare(24,12)
+hero.CopyGrades=val(false)
+local load=all[2].LoadVersionByName
+all[2].LoadVersionByName=val(false)
+w.Live.Checked=true;clicked("Run")
+assert(writes==0 and w.Restore.Enabled and all[2].version~="Original")
+local originalAlert=w.Message.Text
+request();request()
+assert(w.Message.Text==originalAlert)
+clicked("KeepOpen")
+all[2].LoadVersionByName=load
+clicked("Restore")
+assert(not w.Restore.Enabled and all[2].version=="Original" and exits==0)
+]=])
 assert(#failures==0,table.concat(failures,"\n"))
+print("PASS panel close confirmation, blocked recovery, stale actions, review and earlier passes")
 print("PASS restore verification, version ambiguity, rollback, interrupted 12-shot recovery, review history and exclusions")

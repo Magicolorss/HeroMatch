@@ -61,7 +61,7 @@ for _,fps in ipairs({24,25})do
     for i=1,12 do
         local x=all[i+1]
         assert(x.version==(i==1 and "HeroMatch Live 3" or "HeroMatch Live"))
-        assert(s.rows[i].Text[4]=="Live")
+        assert(s.rows[i].Text[4]=="Copied")
         clicked("Unvisited")
         assert(timeline.current==x and s.rows[i].Text[5]=="Visited",w.Hint.Text)
     end

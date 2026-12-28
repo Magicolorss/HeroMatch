@@ -185,7 +185,7 @@ by('all').onclick();check(by('run').textContent==='Match 12 shots');
 by('run').onclick();check(phase==='busy'&&targets.length===12);by('addShots').onclick();by('restore').onclick();
 check(phase==='busy');for(let i=0;i<12;i++)tick();
 check(phase==='done'&&index===12&&liveList().length===12&&rows.filter(r=>r.state==='Protected').length===3);
-jump(1);jump(1);check(by('count').textContent.includes('11 unvisited'));
+check(by('shots').innerHTML.includes('>Copied</span>'));jump(1);jump(1);check(by('count').textContent.includes('11 unvisited'));
 by('unvisited').onclick();check(cursor===3);
 for(let j=0;j<10;j++)by('unvisited').onclick();
 check(cursor===0&&by('unvisited').disabled&&by('count').textContent.includes('All visited'));

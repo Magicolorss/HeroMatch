@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HeroMatch 0.7.0 · Color page practice</title>
+<title>HeroMatch 0.8.0 · Color page practice</title>
 <style>
 :root{color-scheme:dark;--bg:#151516;--box:#242426;--fg:#f3f1ed;--sub:#b9b9bd;--line:#404044;--amber:#e8b977;--soft:#d5c4ac;--hint:#a0dbba}
 *{box-sizing:border-box}
@@ -160,7 +160,15 @@ footer{display:flex;justify-content:space-between;align-items:center;margin-top:
 #message{margin:0;flex:1 1 220px}
 #practicePanel .slim label,#practicePanel .row label{font-size:14px}
 #scopeChoice,#tools,#reviewControls{padding:10px 20px}
-#scopeChoice{background:#19191b}
+#scopeChoice,#nodeChoice{background:#19191b}
+#nodeChoice{padding:12px clamp(14px,3vw,20px);border-bottom:1px solid #343437}
+#nodeChoice p{flex:1 1 18em;overflow-wrap:anywhere}
+#nodeChoice select{min-width:0;max-width:100%;padding-right:16px}
+#scene,#nodeChoice .slim,#launch .ref,#feedback>*{min-width:0;max-width:100%}
+#nodeNote{color:var(--soft);font-size:14px}
+#fixedHelp{padding:10px 0}
+#fixedHelp summary{font-size:14px;color:var(--soft)}
+#practicePanel button{white-space:normal}
 #heroState{font-weight:550;font-size:13px;margin-left:8px}
 #count{flex:1 1 16em}
 #sampleRole{max-width:100%}
@@ -189,19 +197,30 @@ details.chapter .lede{margin-top:12px}
 <div class="brand"><svg width="29" height="26" viewBox="0 0 30 28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="10" height="22" rx="3"/><rect x="18" y="3" width="10" height="22" rx="3"/><path d="M12 14h6"/></svg>HeroMatch</div>
 <nav aria-label="Guide sections"><a href="#practice">Quick start</a><a href="#controls">OFX controls</a><a href="#lab">Charts</a><a href="#help">Help</a></nav>
 </header>
-<div class="label accent">0.7.0 &nbsp; / &nbsp; Color page &nbsp; / &nbsp; ACEScct</div>
+<div class="label accent">0.8.0 &nbsp; / &nbsp; Color page &nbsp; / &nbsp; ACEScct</div>
 <h1 id="practice">One hero, as many shots as you need</h1>
-<p class="lede">Open an ACEScct project on the Color page. Set the node graph to <strong>Clip</strong>.</p>
+<p class="lede">In ACEScct, open <strong>Color → Clip → Effects → Settings</strong>.</p>
 <div class="steps" id="steps">
-<section><h3><span>01</span>Add Hero Shot</h3><p>Pick your reference. Drop HeroMatch onto its single empty, connected node. Pause on a lit frame and click <strong>Add Hero Shot</strong> in Effects.</p></section>
-<section><h3><span>02</span>Add Shots</h3><p>Click <strong>Add Shots</strong> in the panel to list the group. For an ungrouped hero, this adds ungrouped shots on its track. Tick <strong>Whole timeline</strong> before adding shots to include other groups and tracks.</p></section>
-<section><h3><span>03</span>Match</h3><p>Check the list and double-click to exclude a row. Confirm the hero’s OFX Status reads <strong>Live</strong>. Click <strong>Match</strong> after checking the shot count. Each target gets a new local version and its own node.</p></section>
+<section><h3><span>01</span>Add Hero Shot</h3><p>Put HeroMatch on a dedicated Clip node. Pause on your reference and click <strong>Add Hero Shot</strong>.</p></section>
+<section><h3><span>02</span>Add Shots</h3><p>Choose the target node. Click <strong>Add Shots</strong> for the group or tick <strong>Whole timeline</strong> first.</p></section>
+<section><h3><span>03</span>Match</h3><p>Check the count, confirm the hero shows Live and press <strong>Match</strong>. Each target gets a local version.</p></section>
 </div>
+<details id="fixedHelp">
+<summary>Using a fixed node tree?</summary>
+<p>In your template, put <strong>HeroMatch alone</strong> on the same numbered Clip node of the hero and each target. Use an enabled, local, non-shared node. Leave the other nodes in place.</p>
+<p>Choose the number under <strong>Target node</strong>, then click <strong>Add Shots</strong>. Fixed mode preserves the other nodes. Missing, empty, mixed, bypassed or wrong slots are protected. It never inserts the effect into an empty slot.</p>
+<p>Use Resolve in English. Keep <strong>Color → Clip → Effects → Settings</strong> open and Resolve in front. macOS may request <strong>Automation</strong> access to System Events and <strong>Accessibility</strong> permission.</p>
+</details>
 <section id="practicePanel" class="panel" aria-labelledby="practiceTitle">
 <div class="pad row"><h3 id="practiceTitle">Try it here <span class="label" style="margin-left:6px">Offline demo</span></h3>
-<div class="slim"><label for="scene" class="scope">Example</label><select id="scene"><option>Station · Dusk</option><option>HM Test A</option><option>Ungrouped · V1</option></select><button id="reset">Reset demo</button></div></div>
+<div class="slim"><label for="scene" class="scope">Example</label><select id="scene"><option>Station · Dusk</option><option>HM Test A</option><option>Ungrouped · V1</option><option>Fixed node · Office</option></select><button id="reset">Reset demo</button></div></div>
 <div class="pad row" id="launch"><div class="ref"><span class="label">Hero</span> <span id="hero">Station wide</span><span id="heroState" role="status"></span></div>
 <button class="primary" id="addHero">Add Hero Shot</button></div>
+<div id="nodeChoice" class="row" hidden>
+<div class="slim"><label for="targetNode">Target node</label>
+<select id="targetNode" aria-describedby="nodeNote"><option>01 Balance</option><option>02 Contrast</option><option>03 Look</option></select></div>
+<p id="nodeNote">In this example HeroMatch is on 01 Balance. Nodes 02 and 03 stay unchanged.</p>
+</div>
 <div class="row" id="scopeChoice" hidden><span class="scope" id="scope"></span>
 <div class="slim"><label><input type="checkbox" id="whole">Whole timeline</label><button id="addShots" class="primary">Add Shots</button></div></div>
 <div class="row" id="feedback"><span id="stage" class="label"></span><p id="message" role="status"></p></div>
@@ -217,7 +236,7 @@ details.chapter .lede{margin-top:12px}
 <div class="slim"><button id="restore" hidden>Restore versions</button><button id="stop" hidden>Stop</button><button class="primary" id="run">Match shots</button></div>
 </div>
 </section>
-<p class="small" style="margin-bottom:28px">This demo never opens Resolve. The station example has four eligible shots. Look for <strong>Visible sample</strong> on Platform. Its midpoint is covered, so the playhead visits a nearby clear frame. Try <strong>Whole timeline → Add Shots</strong> for twelve. These are sample counts. Your timeline can contain more.</p>
+<p class="small" style="margin-bottom:28px">This demo runs offline. Choose <strong>Fixed node · Office</strong> and click <strong>Add Hero Shot</strong> to try the node picker. For a 12-shot pass, use <strong>Station · Dusk → Whole timeline → Add Shots</strong>.</p>
 <details class="chapter" id="controls">
 <summary>Fine-tune the match <span>Frame sampling · Skin protection · Exposure and balance</span></summary>
 <p class="lede">Expand <strong>01 Sampling and freeze</strong> to scan more frames, or <strong>02 Correction</strong> for exposure, color balance and skin protection. Set these on the hero before adding it. The examples below run separately from the shot list.</p>
@@ -328,7 +347,7 @@ details.chapter .lede{margin-top:12px}
 <details><summary>How do I undo a pass?</summary><p>Use <strong>Restore versions</strong> while the panel is open. If you dismiss the panel with history pending, <strong>Keep open</strong> preserves it. <strong>Close panel</strong> discards the panel history. Resolve retains the local versions. You can press <strong>Stop</strong> during recovery. Press <strong>Restore versions</strong> again to finish the remaining shots. Confirm the final count before closing. For earlier changes, choose <strong>Restore last pass</strong>, review the list and restore again. The Live versions stay available. After closing, select each clip’s original local version in Resolve. Re-enable the bypassed hero before another capture.</p></details>
 <details><summary>What if I see no sample or no panel?</summary><p>Drop HeroMatch onto the connected Clip node. Enable the node, wait for a lit frame and move one frame if needed. If the panel stays closed and the node shows Live, choose <strong>Workspace → Scripts → HeroMatch Live</strong>. If the list needs a reset, use <strong>Refresh</strong> with the hero selected. Press Add Shots to build the list again.</p></details>
 </aside>
-<footer><span class="label">HeroMatch &nbsp; / &nbsp; 0.7.0</span><span class="small scope">Offline practice · Changes stay in this page</span></footer>
+<footer><span class="label">HeroMatch &nbsp; / &nbsp; 0.8.0</span><span class="small scope">Offline practice · Changes stay in this page</span></footer>
 </main>
 <script>
 const by=id=>document.getElementById(id);
@@ -515,7 +534,11 @@ const scenes=[
  {hero:'Hero',scope:'Group · HM Test A',extra:[['Cool','V1','01:00:17:11'],['Steps','V1','01:01:01:07']],shots:[
   ['Warm −0.85','V1','01:00:02:11'],['Bright +1.15','V1','01:00:12:11']]},
  {hero:'Cab interior',scope:'Ungrouped · V1 only',extra:[['Steps','V1','01:01:01:07','Remote grade']],shots:[
-  ['Dashboard','V1','01:00:05:03'],['Driver','V1','01:00:10:15'],['Mirror','V1','01:00:14:01'],['Windscreen','V1','01:00:23:21']]}
+  ['Dashboard','V1','01:00:05:03'],['Driver','V1','01:00:10:15'],['Mirror','V1','01:00:14:01'],['Windscreen','V1','01:00:23:21']]},
+ {hero:'Office two-shot',scope:'Group · Office',fixed:true,shots:[
+  ['Desk','V1','01:00:02:11'],['Reverse','V1','01:00:05:03'],['Window','V1','01:00:08:03','empty'],
+  ['Doorway','V1','01:00:11:03','short'],['Close-up','V1','01:00:14:12'],['Insert','V1','01:00:18:21','wrong'],
+  ['Wide','V1','01:00:25:11']]}
 ];
 const otherShots=[
  ['Street wide','V2','01:00:00:16'],['Traffic','V1','01:00:29:15'],['Pavement','V2','01:00:34:17'],
@@ -523,22 +546,41 @@ const otherShots=[
  ['Skyline','V1','01:00:51:03'],['Arcade','V2','01:00:56:22'],
  ['End title','V3','01:01:07:09','Multiple nodes']
 ];
-let rows,phase,timer,index,targets,cursor,whole,onlyMode,known;
+let rows,phase,timer,index,targets,cursor,whole,onlyMode,known,queuedSlot;
 const currentScene=()=>scenes[by('scene').selectedIndex];
 const liveList=()=>rows.filter(r=>r.state==='Live');
+const slot=()=>currentScene().fixed?by('targetNode').selectedIndex+1:0;
+const nodeNumber=n=>String(n).padStart(2,'0');
+// This fixture has HeroMatch on 01, except for three deliberately incompatible trees.
+function officeRows(shots,n){
+ return shots.map(([name,track,tc,kind])=>{
+   const installed=kind==='wrong'?2:1;
+   const why=kind==='empty'?'Needs HeroMatch':
+     kind==='short'?(n>1?'Missing node':'Needs HeroMatch'):
+     kind==='Multiple nodes'?'Node bypassed':installed!==n?'Effect on '+nodeNumber(installed):null;
+   return [name,track,tc,why]
+ })
+}
 function message(text,bad=false){by('message').textContent=text;by('message').className=bad?'error':''}
 function reset(){
  if(phase==='busy'||phase==='restoring')return;
  clearTimeout(timer);phase='start';index=0;targets=[];rows=[];cursor=-1;whole=false;onlyMode=false;known=new Set();
+ queuedSlot=0;by('targetNode').selectedIndex=0;
  by('hero').textContent=currentScene().hero;
  by('whole').checked=by('live').checked=false;
  by('numbers').value='';by('pickRows').open=false;
- message('Choose this paused frame as your reference.');draw()
+ message(currentScene().fixed?'Click Add Hero Shot to try 01 Balance.':'Choose this paused frame as your reference.');draw()
 }
 by('addHero').onclick=()=>{
  if(phase!=='start')return;
  phase='pinned';
- message('0 shots queued. Add this scope or choose Whole timeline first.');draw()
+ message(currentScene().fixed?'Choose a target node, then click Add Shots.':'Click Add Shots to load this group or track.');draw()
+};
+by('targetNode').onchange=()=>{
+ if(!currentScene().fixed||(phase!=='pinned'&&phase!=='ready'))return;
+ by('live').checked=false;
+ message('Click Add Shots to check node '+nodeNumber(slot())+'.');
+ draw()
 };
 by('whole').onchange=()=>{
  if(whole)return;
@@ -583,7 +625,14 @@ by('addShots').onclick=()=>{
  if(draftPending())return;
  whole=whole||by('whole').checked;
  const scene=currentScene();
- fillQueue(whole?scene.shots.concat(otherShots,scene.extra||[]):scene.shots)
+ const candidates=whole?scene.shots.concat(otherShots,scene.extra||[]):scene.shots;
+ queuedSlot=slot();
+ fillQueue(queuedSlot?officeRows(candidates,queuedSlot):candidates);
+ if(queuedSlot){
+   const n=selectedRows();
+   message(n?'Only node '+nodeNumber(queuedSlot)+' will change.':
+     rows.some(r=>!r.why)?'Double-click a compatible shot to include it.':'No compatible shots. Try 01 Balance.')
+ }
 };
 function choose(r,include){
  r.reason='';r.state=include?'Ready':'Excluded'
@@ -651,6 +700,9 @@ function draw(){
  by('addHero').hidden=!start;
  by('heroState').textContent=phase==='busy'||ready||pinned?'Live':'';
  by('scopeChoice').hidden=!(ready||pinned);
+ by('nodeChoice').hidden=!currentScene().fixed||!(ready||pinned);
+ by('targetNode').disabled=by('nodeChoice').hidden;
+ by('nodeNote').textContent=slot()===1?'HeroMatch is on 01 Balance. Nodes 02 and 03 stay unchanged.':'Only targets with HeroMatch on '+nodeNumber(slot())+' qualify.';
  by('scope').textContent=whole?'Whole timeline':currentScene().scope;
  by('whole').disabled=whole;
  by('addShots').className=pinned?'primary':'';
@@ -668,7 +720,7 @@ function draw(){
    const hint=shifted?'A higher clip covers the midpoint at '+r.tc+'. Visit '+r.sample+' instead.':
      !r.sample?'No clear frame under the higher clip.':'';
    const title=hint?' title="'+hint+'"':'';
-   const details=r.why||r.reason||({Ready:shifted?'Visible sample':'New version',Excluded:'Your choice',Live:r.visited?'Visited':'To review',Restored:'Original version',Matching:'Sampling…'}[r.state]||'—');
+   const details=r.why||r.reason||({Ready:queuedSlot?'Node '+nodeNumber(queuedSlot):shifted?'Visible sample':'New version',Excluded:'Your choice',Live:r.visited?'Visited':'To review',Restored:'Original version',Matching:'Sampling…'}[r.state]||'—');
    return '<tr data-row="'+i+'" data-live="'+live+'" aria-current="'+(cursor===i)+'"><td class="mono">'+String(i+1).padStart(3,'0')+
     '</td><td>'+r.name+'</td><td>'+r.track+'</td><td'+title+'>'+(r.sample||'—')+'</td><td><span class="status" data-kind="'+r.state+'">'+(r.state==='Live'?'Copied':r.state)+
     '</span>'+(r.why||shifted?'<span class="mobile">'+(r.why||'Visible sample · '+r.sample)+'</span>':'')+'</td><td'+title+'>'+details+'</td><td>'+action+'</td></tr>';
@@ -676,7 +728,7 @@ function draw(){
  by('count').textContent=restoring||phase==='pausedRestore'?count('Restored')+' restored   /   '+list.length+' to review':ready?n+' selected   /   '+count('Excluded')+' excluded   /   '+count('Protected')+' protected':busy?index+' of '+targets.length+'   ·   Matching '+targets[index].name:phase==='restored'?count('Restored')+' restored':(phase==='stopped'?'Stopped':'Complete')+'   ·   '+count('Live')+' copied   /   '+(rows.length-count('Live'))+' unchanged'+(reviewing?'   ·   '+(remaining?remaining+' unvisited':'All visited'):'');
  by('progress').style.width=(targets.length?100*index/targets.length:0)+'%';
  by('actions').hidden=!(ready||busy||reviewing);
- by('run').hidden=!ready;by('run').disabled=!n;by('run').textContent='Match '+n+(n===1?' shot':' shots');
+ by('run').hidden=!ready;by('run').disabled=!n||queuedSlot!==slot();by('run').textContent='Match '+n+(n===1?' shot':' shots');
  by('all').hidden=!ready;by('all').textContent=n?'Exclude all':'Include all';
  by('confirm').hidden=!ready||!n;by('stop').hidden=!busy;by('restore').hidden=!reviewing;
  by('scene').disabled=by('reset').disabled=busy;
@@ -720,9 +772,10 @@ by('all').onclick=()=>{
 by('run').onclick=()=>{
  if(phase!=='ready'||!rows.some(r=>r.state==='Ready'))return;
  if(draftPending())return;
+ if(queuedSlot!==slot()){message('Node changed. Click Add Shots again.',true);return}
  if(!by('live').checked){message('If the hero’s Status reads Live, tick the box to confirm.',true);by('live').focus();return}
  if(by('whole').checked&&!whole){message('Click Add Shots first or clear Whole timeline.',true);return}
- targets=rows.filter(r=>r.state==='Ready');phase='busy';message('Creating one new local version per selected shot…');step()
+ targets=rows.filter(r=>r.state==='Ready');phase='busy';message(queuedSlot?'Matching node '+nodeNumber(queuedSlot)+' only…':'Creating a local version per shot…');step()
 };
 function restoreStep(){
  if(phase!=='restoring')return;

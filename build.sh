@@ -32,5 +32,5 @@ PLIST
   file "$B/Contents/MacOS/$name.ofx"
   nm -gU "$B/Contents/MacOS/$name.ofx" | grep OfxGet
 }
-build_effect HeroMatch 16 -DHM_MAC_PANEL -fblocks -fobjc-arc src/Plugin.cpp src/Group.mm -framework Cocoa -framework Accelerate
-build_effect HeroMatchCharts 2 src/ChartPlugin.cpp
+build_effect HeroMatch 17 -DHM_MAC_PANEL -fblocks -fobjc-arc src/Plugin.cpp src/Group.mm -framework Cocoa -framework Accelerate
+build_effect HeroMatchCharts 3 src/ChartPlugin.cpp

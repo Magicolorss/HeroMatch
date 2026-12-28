@@ -33,6 +33,8 @@ guide.feed(html)
 guide.close()
 assert guide.references <= guide.ids, guide.references - guide.ids
 assert guide.defaults["skin"] == "0"
+assert 'targetNode' in guide.ids and all(f'<option>{label}</option>' in html for label in ('01 Balance','02 Contrast','03 Look'))
+assert all(term in html for term in ('non-shared', 'System Events', 'Automation', 'Accessibility', 'Resolve in English'))
 assert "Choose by #" in html and "include" in guide.ids and "only" in guide.ids
 assert Path("VERSION").read_text().strip() in html and "Live Match Group" not in html
 assert all(x in html for x in ("Sampling and freeze", "Save reference only", "Hero Status shows Live"))
@@ -253,6 +255,27 @@ include('4,5');check(selectedRows()===12&&rows[4].sample===null&&rows[4].state==
 const bulk=Array.from({length:1024},(_,i)=>['Extra '+i,'V1',String(i).padStart(4,'0')]);
 fillQueue(bulk);pick('1-1000, 200-800, 1000');include('1001-1024');
 check(selectedRows()===1024&&by('run').textContent==='Match 1024 shots');
+// Fixed-node practice never moves an effect to an empty or different slot.
+by('reset').onclick();check(by('nodeChoice').hidden);
+by('scene').selectedIndex=3;by('scene').onchange();queue();
+check(!by('nodeChoice').hidden&&slot()===1&&queuedSlot===1&&selectedRows()===4&&rows.length===7);
+check(rowHTML(0).includes('Node 01')&&rowHTML(2).includes('Needs HeroMatch')&&rowHTML(3).includes('Needs HeroMatch')&&rowHTML(5).includes('Effect on 02'));
+check(by('nodeNote').textContent.includes('02 and 03 stay unchanged'));
+const node=n=>{by('targetNode').selectedIndex=n-1;by('targetNode').onchange()};
+const originalStates=states();by('live').checked=true;node(3);
+check(!by('live').checked&&by('run').disabled&&states()===originalStates);
+by('live').checked=true;by('run').onclick();check(phase==='ready'&&by('message').textContent.includes('Add Shots'));
+by('addShots').onclick();check(queuedSlot===3&&selectedRows()===0&&rows.every(r=>r.state==='Protected'));
+node(2);by('addShots').onclick();check(rows[5].state==='Excluded'&&selectedRows()===0);
+toggle(5);check(selectedRows()===1&&rowHTML(5).includes('Node 02'));
+by('reset').onclick();queue();check(slot()===1);
+by('whole').checked=true;by('addShots').onclick();check(selectedRows()===12);
+by('live').checked=true;by('run').onclick();check(phase==='busy'&&by('nodeChoice').hidden&&by('targetNode').disabled);
+for(let i=0;i<12;i++)tick();
+check(phase==='done'&&liveList().length===12&&rows.filter(r=>r.state==='Protected').length===4);
+by('restore').onclick();for(let i=1;i<12;i++)tick();
+check(phase==='restored'&&rows.filter(r=>r.state==='Restored').length===12);
+by('scene').selectedIndex=0;by('scene').onchange();queue();check(by('nodeChoice').hidden&&slot()===0&&selectedRows()===4);
 'PASS preview selection, live confirmation, stop, restore, group change and reset'
 """
 subprocess.run(["/usr/bin/osascript","-l","JavaScript","-"],input=before+src+after,text=True,check=True)
@@ -260,3 +283,4 @@ print("PASS preview hero, queue expansion, ranges, 12-shot review and complete-f
 print("PASS preview numbered Include, pending edits, return exclusions and large selections")
 print("PASS preview visible samples, covered rows and changed coverage")
 print("PASS preview recovery pause and resume on twelve targets")
+print("PASS preview fixed-node selection, protection, stale dropdown, 12 shots and restore")

@@ -39,6 +39,6 @@ Keep client images, project archives, private logs, user paths, credentials and 
 
 ## Release naming
 
-Use `MAJOR.MINOR.PATCH` for public versions and prefix Git tags with `v`. For example, tag `v0.7.0` corresponds to `HeroMatch-0.7.0-macOS-arm64.zip` and `HeroMatch-0.7.0-macOS-arm64.pkg`. Use the next patch number for a published fix. Keep prior release assets intact.
+Use `MAJOR.MINOR.PATCH` for public versions and prefix Git tags with `v`. For example, tag `v0.8.0` corresponds to `HeroMatch-0.8.0-macOS-arm64.zip` and `HeroMatch-0.8.0-macOS-arm64.pkg`. Use the next patch number for a published fix. Keep prior release assets intact.
 
 Run `./release.sh` after a successful build and tests to create the facility ZIP, PKG and SHA-256 checksums in `dist/`.

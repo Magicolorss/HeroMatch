@@ -1,4 +1,18 @@
-# Testing HeroMatch 0.7.0
+# HeroMatch 0.8.0 · Target node preview
+
+## Fixed tree checks
+
+Use **Target node → 01 Bal** with an enabled, local, non-shared HeroMatch instance already placed on that node of each shot. Put HDR work, other effects and window corrections on separate nodes. Fixed mode never uses the whole-grade copy command. It creates a new local version and invokes the chosen node's own Live Match action. The hero node is bypassed after matching. Re-enable it before another capture.
+
+- In a three-node Resolve Studio 21.2.2.9 test, the panel detected the first node, protected all targets for an incorrect slot and skipped an empty slot. Eleven prepared shots matched through a test launch. All eleven had a Live readout. The primary records, neighboring labels, tools and enabled states matched the baseline. Restore returned all eleven to their prior grades.
+- A separate eleven-node fixture tests the selector and protection on twelve clips. Opening the panel from Resolve's OFX uses Resolve's own macOS authorizations. A test session with separate permissions cannot grant them to the installed menu. Check them at your facility.
+- These checks compare the grade metadata Resolve exposes. Inspect keys, motion, OFX parameters and the image independently in a duplicate project before using a template on client material.
+
+### If matching stops
+
+Keep the Color page in **Clip** mode, open **Effects → Settings**, leave Resolve in front and close Project Manager. Resolve menus must be in English. The fixed-slot action uses macOS System Events to select the effect, recall the pinned reference and apply Live Match. Under **System Settings → Privacy & Security**, check **Automation → DaVinci Resolve → System Events** and **Accessibility → DaVinci Resolve**. Proceed only if your facility authorizes these controls. Ordinary single-node matching does not use System Events. Check Restore if the pass stopped after some versions were created.
+
+## Previous 0.7.0 verification
 
 ## Same-scene camera test
 

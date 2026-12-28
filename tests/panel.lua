@@ -5,6 +5,10 @@ assert(loadstring(setup..[=[
 local controls,steps={},0
 local function widget(t)
     if t.ID then controls[t.ID]=t end
+    if t.ID=="Node" then
+        function t:Clear()self.options={} end
+        function t:AddItem(s)table.insert(self.options,s) end
+    end
     if t.ID=="Shots" then
         t.ColumnWidth={}
         function t:NewItem()return {Text={},TextColor={},ToolTip={}}end
@@ -21,7 +25,8 @@ function win:Show()end
 function win:GetItems()return controls end
 function win:Hide()end
 function disp:AddWindow(a,b)
-    assert(a.ID=="HeroMatchLive06" and a.WindowTitle:match("0%.7%.0 · Preview changes$"))
+    assert(a.ID=="HeroMatchLive06" and a.WindowTitle:match("0%.8%.0$"))
+    assert(a.Geometry[3]==820 and a.Geometry[4]==520)
     return win
 end
 function disp:RunLoop()end
@@ -41,6 +46,18 @@ assert(#s.rows==0 and w.AddShots.Text=="Add Shots" and w.Summary.Text:find("0 sh
 assert(w.Unvisited.Text=="Next unvisited" and not w.Unvisited.Visible and not w.Unvisited.Enabled)
 assert(not w.Run.Visible and not w.Live.Visible and not w.Pick.Visible and w.Space.Text=="ACEScct   /   AP1")
 assert(w.Scope.Text:find("Group") and w.Source.Text:find("Hero") and w.AddShots.StyleSheet==w.Run.StyleSheet)
+assert(not w.Message.Visible and not w.Guide.Visible)
+assert(not w.Hint.WordWrap and w.Hint.MinimumSize[2]>=30 and w.Restore.MinimumSize[1]>=145 and w.Unvisited.MinimumSize[1]>=120)
+assert(w.Shots.Weight==1 and w.Shots.MinimumSize[1]>=720)
+do
+    local prior=hero.GetName
+    local long=string.rep("CAMERA 東京 ",35)
+    hero.GetName=val(long)
+    queueGroup()
+    assert(#w.Source.Text<=51 and w.Source.ToolTip:find(long,1,true))
+    assert(not w.Message.Visible and not w.Guide.Visible)
+    hero.GetName=prior;clicked("Refresh")
+end
 clicked("Run");assert(steps==0)
 -- Stress the real panel callbacks, including four-digit row positions.
 -- Replace only the mock list during this block. None of these actions may write.
@@ -134,7 +151,9 @@ assert(s.rows[1].TextColor[4].R>s.rows[3].TextColor[4].R)
 assert(s.rows[3].ToolTip[5]=="Remote grade")
 odt=nil;queueGroup();assert(w.Space.Text=="ACEScct   /   AP1")
 project.GetSetting=original
-clicked("Help");assert(w.Guide.Visible and w.Guide.Text:find("Add Hero Shot") and w.Guide.Text:find("Add Shots") and w.Guide.Text:find("Skin protection") and w.Guide.Text:find("Frame sampling"));clicked("Help");assert(not w.Guide.Visible)
+clicked("Help");assert(w.Guide.Visible and w.Guide.Text:find("Add Hero Shot") and w.Guide.Text:find("Add Shots") and w.Guide.Text:find("Confirm Live"))
+assert(select(2,w.Guide.Text:gsub("\n",""))==2 and w.Guide.MinimumSize[2]>=70)
+clicked("Help");assert(not w.Guide.Visible)
 -- Simulate a host without optional per-item styling.
 s.rows[1].TextColor=nil
 print("PASS project ODT, fallback, state labels, optional styling and guide")
@@ -166,7 +185,8 @@ assert(w.Restore.Enabled and s.rows[2].Text[4]=="Review" and not w.Toggle.Visibl
 assert(not w.Unvisited.Visible and not w.Unvisited.Enabled and w.Unvisited.ToolTip=="")
 second.g=G;clicked("Restore")
 assert(second.version=="Original" and not w.Restore.Enabled and s.rows[2].Text[4]=="Restored")
-clicked("Refresh");assert(not w.Run.Enabled and not w.AddShots.Visible and w.Guide.Visible)
+clicked("Refresh");assert(not w.Run.Enabled and not w.AddShots.Visible and not w.Guide.Visible)
+assert(w.Message.Visible and w.Message.Text~="" and w.Message.MinimumSize[2]>=44)
 hero.enabled=true;queueGroup()
 function disp:StepLoop()clicked("Stop")end
 w.Live.Checked=true;clicked("Run");assert(hero.enabled and target.version=="Original" and w.Summary.Text:match("Stopped"))
@@ -242,7 +262,7 @@ do
     assert(s.rows[1].ToolTip[4]:find("OFX Status") and s.rows[1].ToolTip[4]:find("Locked"))
     clicked("Help")
     if not w.Guide.Visible then clicked("Help") end
-    assert(w.Guide.Text:match("OFX Status.*original pass.*Scan Frames.*Single frame.*Check Match.*Freeze Live Match"))
+    assert(w.Guide.Text:match("Next unvisited.*Scan Frames.*Check Match.*Freeze Live Match"))
     assert(w.Help.ToolTip:find("lock a Live target") and w.Guide.Text:find("Next unvisited"))
     clicked("Help")
     assert(timeline.current==hero and not hero.enabled)
@@ -327,7 +347,7 @@ do
     clicked("Restore")
     assert(target.version=="Original" and second.version=="Original" and not w.Restore.Enabled)
     assert(not w.Select.Visible and not w.Toggle.Visible)
-    assert(not w.Summary.Text:find("Last visit") and w.Guide.Text:find("Frame sampling"))
+    assert(not w.Summary.Text:find("Last visit") and w.Guide.Text:find("Add Hero Shot"))
     assert(not w.Help.ToolTip:find("lock a Live target"))
     assert(not w.Hint.Text:match("Visited") and not w.Select.ToolTip:match("Visit"))
     print("PASS RC7 review position, selection without seeking, protected-row continuity and navigation hints")

@@ -36,7 +36,67 @@ local function nextEntry(items,key)
     return k,v
 end
 local function hostEntries(items) return nextEntry,items,nil end
-local function graph(x,hero)
+-- Fixed mode never uses CopyGrades. A unique, isolated HeroMatch instance
+-- in the designated Clip node must already exist on each local version.
+local function findSlot(g)
+    local n=g and g:GetNumNodes()
+    if type(n)~="number" or n<1 then return nil,"No clip graph" end
+    local found
+    for i=1,n do
+        local tools=g:GetToolsInNode(i)
+        if type(tools)~="table" then return nil,"Tools unavailable" end
+        local total,hits=0,0
+        for _,tool in hostEntries(tools) do
+            total=total+1
+            if tool=="OFX: HeroMatch" then hits=hits+1 end
+        end
+        if hits>0 then
+            if found or hits~=1 then return nil,"Multiple HeroMatch effects" end
+            if total~=1 then return nil,"Mixed node" end
+            found=i
+        end
+    end
+    if not found then return nil,"Needs HeroMatch" end
+    if g:GetNodeEnabled(found)~=true then return nil,"Node bypassed" end
+    return found
+end
+local function fixedGraph(x,node)
+    local g=x:GetNodeGraph()
+    if not g or g:GetNumNodes()<node then return nil,"Missing node" end
+    local found,why=findSlot(g)
+    if not found then return nil,why end
+    if found~=node then return nil,string.format("Effect on %02d",found) end
+    return g
+end
+-- A structural and primary-grade check, not a serialization of a Resolve grade.
+local function treeKey(x,node)
+    if not node then return nil end
+    local g=x:GetNodeGraph()
+    local result={}
+    local function append(v)
+        local s=tostring(v)
+        result[#result+1]=#s..":"..s
+    end
+    local n=g:GetNumNodes()
+    append(n)
+    for i=1,n do
+        append(g:GetNodeLabel(i) or "")
+        append(g:GetNodeEnabled(i))
+        local list={}
+        for _,tool in hostEntries(g:GetToolsInNode(i)) do list[#list+1]=tostring(tool) end
+        table.sort(list)
+        append(#list)
+        for _,tool in ipairs(list) do append(tool) end
+        if i~=node then
+            append(optional(g,"GetLUT",i) or "")
+            local c=optional(x,"GetCDL",i)
+            for _,k in ipairs({"Slope","Offset","Power","Saturation"})do append(c and c[k] or "") end
+        end
+    end
+    return table.concat(result)
+end
+local function graph(x,hero,node)
+    if node then return fixedGraph(x,node) end
     local g=x:GetNodeGraph()
     if not g then return nil,"No clip graph" end
     if g:GetNumNodes()~=1 then return nil,"Multiple nodes" end
@@ -176,7 +236,7 @@ local function eligible(plan,x)
     if plan.tl:GetIsTrackLocked("video",v)~=false then return nil,"Track locked" end
     if not x:GetClipEnabled() then return nil,"Clip disabled" end
     if not localGrade(x) then return nil,"Remote grade" end
-    return graph(x,false)
+    return graph(x,false,plan.node)
 end
 local function selected(plan)
     local count=0
@@ -190,7 +250,7 @@ local function projectSpace(project)
     if ok and type(odt)=="string" then
         odt=odt:match("^%s*(.-)%s*$")
         if odt~="" and odt~="acescct" and not odt:match("^%d+$") then
-            return "ACEScct    ·    Project ODT    "..odt
+            return "ACEScct · Project ODT "..odt
         end
     end
     return "ACEScct   /   AP1"
@@ -214,7 +274,7 @@ local function populate(plan)
                 sample=visibleSample(index,track(x),a,b)
                 if not sample then available=nil;why="Fully covered" end
             end
-            local row={x=x,id=uid,at=a,finish=b,track=track(x),group=group(x),source=available and sourceSnapshot(x),prior=localGrade(x),name=x:GetName(),
+            local row={x=x,id=uid,at=a,finish=b,node=plan.node,tree=available and treeKey(x,plan.node),track=track(x),group=group(x),source=available and sourceSnapshot(x),prior=localGrade(x),name=x:GetName(),
                 frame=sample,adjusted=sample and sample~=middle,
                 tc=sample and timecode(sample,rate,df) or "—",reason=why,state=available and "Ready" or "Protected"}
             if available then plan.list[#plan.list+1]=row
@@ -230,19 +290,28 @@ local function populate(plan)
     table.sort(plan.list,order);table.sort(plan.rows,order)
     return plan
 end
-local function inspect(heroOnly)
+local function inspect(heroOnly,requested)
     local project,tl=context()
     local h=tl:GetCurrentVideoItem()
     requireThat(h and track(h) and h:GetClipEnabled(),"Park on a visible hero clip.")
     requireThat(safeTrack(tl,track(h)),"Hero track is locked or disabled.")
     requireThat(localGrade(h),"Use a local grade on the hero, then refresh.")
-    local g,why=graph(h,true)
+    local node=requested
+    local tree=h:GetNodeGraph()
+    if requested==nil and tree and tree:GetNumNodes()>1 then
+        local detected,reason=findSlot(tree)
+        requireThat(detected,reason or "Add HeroMatch to a dedicated node.")
+        node=detected
+    end
+    if requested==false then node=nil end
+    if node then requireThat(type(node)=="number" and node%1==0 and node>=1 and node<=tree:GetNumNodes(),"Check the node number.") end
+    local g,why=graph(h,true,node)
     requireThat(g,why=="Node bypassed" and "Enable the Clip node with Command-D and press Add Hero Shot." or
-        (why=="Multiple nodes" and "Choose a local grade with just one connected HeroMatch node." or why))
+        (why=="Multiple nodes" and "Choose Fixed node for a multi-node tree." or why))
     local rate=tonumber(tl:GetSetting("timelineFrameRate"))
     requireThat(rate and rate>=1 and rate<=120,"Unknown timeline frame rate.")
     local df=tostring(tl:GetSetting("timelineDropFrameTimecode"))=="1" or tl:GetCurrentTimecode():find(";",1,true)~=nil
-    local plan={pid=id(project),tid=id(tl),space=projectSpace(project),tl=tl,h=h,heroName=h:GetName(),hid=id(h),track=track(h),group=group(h),
+    local plan={pid=id(project),tid=id(tl),node=node,heroNode=node,space=projectSpace(project),tl=tl,h=h,heroName=h:GetName(),hid=id(h),track=track(h),group=group(h),
         heroIn=h:GetStart(),heroOut=h:GetEnd(),heroSource=sourceSnapshot(h),version=localGrade(h),tc=tl:GetCurrentTimecode(),rate=rate,drop=df,list={},skip=0,rows={}}
     requireThat(plan.hid~="" and plan.tid~="" and plan.pid~="","Clip identity unavailable.")
     if heroOnly then return plan end
@@ -266,7 +335,7 @@ local function sameHero(plan,h,tl)
         and track(h)==plan.track and localGrade(h)==plan.version and safeTrack(tl,plan.track) and h:GetClipEnabled()
 end
 local function sourceOK(plan)
-    return graph(plan.h,true) and sameHero(plan,plan.h,plan.tl)
+    return graph(plan.h,true,plan.heroNode) and sameHero(plan,plan.h,plan.tl)
 end
 -- The hero stays pinned until explicitly replaced. Rebuild a fresh snapshot
 -- before swapping the list so a failed read cannot lose the user's choices.
@@ -295,6 +364,7 @@ local function extendPlan(plan,whole)
             elseif plan.restricted then why="Outside subset" end
         elseif prev.state=="Protected" then why="Now eligible"
         elseif prev.prior~=r.prior then why="Version changed"
+        elseif prev.tree~=r.tree then why="Tree changed"
         elseif prev.at~=r.at or prev.finish~=r.finish or prev.track~=r.track or
             prev.group~=r.group or not sameSource(r.x,prev.source) then why="Clip changed"
         elseif prev.frame~=r.frame then why="Sample moved"
@@ -372,7 +442,7 @@ local function verifyReviewTarget(plan,tl,row,x)
     requireThat(row.id~=plan.hid and unchanged(row,x),"Clip, source or timing changed.")
     requireThat(safeTrack(tl,row.track) and x:GetClipEnabled(),"Track locked or disabled, or clip disabled.")
     requireThat(row.new and localGrade(x)==row.new,"Grade version changed.")
-    requireThat(graph(x,true),"HeroMatch node changed or bypassed.")
+    requireThat(graph(x,true,plan.node),"HeroMatch node changed or bypassed.")
 end
 local currentItem
 local function seekLive(plan,row)
@@ -454,6 +524,88 @@ local function restoreRow(plan,r,cache)
     if not cache then return originalActive(plan,r,{}) end
     return true
 end
+-- Resolve's Graph API cannot write a single OFX parameter. On macOS,
+-- address only named Resolve controls through the system accessibility
+-- service. Never use the clipboard, screen coordinates, keystrokes, or a
+-- whole-grade fallback. No project or clip data enters AppleScript source.
+local automation=[[
+on run argv
+    set desired to item 1 of argv
+    set titleText to text 2 thru -1 of (item 2 of argv)
+    set steps to (item 3 of argv) as integer
+    with timeout of 6 seconds
+        tell application "System Events" to tell process "Resolve"
+            repeat with idx from 1 to steps
+                if not frontmost or name of windows does not contain titleText then return "focus"
+                tell group 1 of window titleText to set controls to (groups whose name of buttons contains "Add Hero Shot")
+                if (count of controls) is 1 then
+                    if desired is "select" then return "found"
+                    set targetGroup to item 1 of controls
+                    if desired is "recall" then
+                        set actionName to "Recall Hero"
+                    else if desired is "live" then
+                        set actionName to "Live Match"
+                    else
+                        return "invalid"
+                    end if
+                    if (enabled of button actionName of targetGroup) is false then return "blocked"
+                    if not frontmost then return "focus"
+                    click button actionName of targetGroup
+                    delay 0.22
+                    return value of text field 1 of targetGroup
+                end if
+                if desired is not "select" or (count of controls) > 1 or idx is steps then return "missing"
+                set nextItem to menu item "Next Node" of menu 1 of menu item "Nodes" of menu "Color" of menu bar 1
+                if (enabled of nextItem) is false then return "blocked"
+                click nextItem
+                delay 0.16
+            end repeat
+        end tell
+    end timeout
+    return "missing"
+end run
+]]
+local function shellArg(s)
+    return "'"..s:gsub("'", "'\\''").."'"
+end
+local function fixedAction(plan,command)
+    local pr,tl=context()
+    requireThat(id(pr)==plan.pid and id(tl)==plan.tid,"Return to the pinned timeline.")
+    local name=pr:GetName()
+    requireThat(type(name)=="string" and name~="" and not name:find("%c"),"Check project name.")
+    requireThat(command=="select" or command=="recall" or command=="live","Unknown node action.")
+    local x=tl:GetCurrentVideoItem()
+    local slot=id(x)==plan.hid and (plan.heroNode or 1) or plan.node
+    local g,err=fixedGraph(x,slot)
+    requireThat(g,err)
+    local steps=command=="select" and g:GetNumNodes()+1 or 1
+    local cmd="/usr/bin/osascript -e "..shellArg(automation).." "..command.." "..shellArg("@"..name).." "..tostring(steps).." 2>&1"
+    local f=io.popen(cmd,"r")
+    if not f then return nil,"Fixed node needs macOS Automation." end
+    local s=f:read("*a") or ""
+    f:close();s=s:gsub("%s+$","")
+    if command=="select" and s=="found" then return true end
+    if command=="recall" and s=="Live | hero recalled" then return true end
+    if command=="live" and (s=="Live | adapts each frame" or s=="Live | Bradford") then return true end
+    if s=="focus" then return nil,"Keep the Color page in front." end
+    if s=="missing" or s=="blocked" then return nil,"Open Effects settings on the Clip node." end
+    if s:find("-1712",1,true) or s:find("timed out",1,true) then
+        return nil,"macOS timed out. Check the System Events prompt before retrying."
+    end
+    if s:find("-1743",1,true) or s:find("-25211",1,true) or s:find("not allowed") or s:find("not authorized") or s:find("assistive access") then
+        return nil,"Check macOS Automation and Accessibility for Resolve."
+    end
+    if s:find("execution error") then return nil,"Keep the Clip graph and Effects settings open." end
+    return nil,command=="recall" and "Capture the hero again." or "Could not verify Live Match."
+end
+local function atSlot(plan,row,version)
+    local t=sameClock(plan)
+    local x=t:GetCurrentVideoItem()
+    requireThat(id(x)==row.id and t:GetCurrentTimecode()==row.tc and sourceOK(plan)
+        and unchanged(row,x) and eligible(plan,x) and localGrade(x)==version
+        and treeKey(x,plan.node)==row.tree,"Node, clip or grade changed.")
+    return x
+end
 local function apply(plan,row,visibility)
     local tl=sameClock(plan)
     requireThat(sourceOK(plan),"Hero changed. Stopped.")
@@ -472,6 +624,11 @@ local function apply(plan,row,visibility)
     if id(x)~=row.id then return false,"Hidden by another shot" end
     if tl:GetCurrentTimecode()~=row.tc then return false,"Wrong sample frame" end
     if not unchanged(row,x) or not eligible(plan,x) or not sourceOK(plan) or localGrade(x)~=row.prior then return false,"Changed" end
+    if plan.node then
+        if treeKey(x,plan.node)~=row.tree then return false,"Tree changed" end
+        requireThat(fixedAction(plan,"select"))
+        x=atSlot(plan,row,row.prior)
+    end
     row.new=newVersion(x,row.prior)
     if not row.new then return false,"Check versions" end
     local before=sameClock(plan)
@@ -493,12 +650,22 @@ local function apply(plan,row,visibility)
         requireThat(id(x)==row.id and sourceOK(plan) and unchanged(row,x) and eligible(plan,x) and
             localGrade(x)==row.new and versionsPresent(x,row) and current:GetCurrentTimecode()==row.tc,
             "Clip, version or group changed before copying. Refresh the hero.")
-        requireThat(plan.h:CopyGrades({x}),"Resolve declined to copy the node.")
+        if plan.node then
+            -- New local versions inherit the target tree. Reacquire the
+            -- selected effect after the version change and check the target
+            -- again before pressing its own Live Match button.
+            requireThat(fixedAction(plan,"select"))
+            atSlot(plan,row,row.new)
+            requireThat(fixedAction(plan,"live"))
+            atSlot(plan,row,row.new)
+        else
+            requireThat(plan.h:CopyGrades({x}),"Resolve declined to copy the node.")
+        end
         current=sameClock(plan)
         x=current:GetCurrentVideoItem()
         requireThat(id(x)==row.id and current:GetCurrentTimecode()==row.tc and sourceOK(plan) and
             unchanged(row,x) and inScope(plan,x) and safeTrack(current,row.track) and
-            x:GetClipEnabled() and localGrade(x)==row.new and versionsPresent(x,row) and graph(x,true),
+            x:GetClipEnabled() and localGrade(x)==row.new and versionsPresent(x,row) and graph(x,true,plan.node),
             "Could not verify the independent OFX node.")
         row.x=x
     end)
@@ -526,10 +693,18 @@ local function run(plan,allowTrack,progress,stop)
         end
     end
     local hero=tl:GetCurrentVideoItem()
-    requireThat(hero and sameHero(plan,hero,tl) and graph(hero,true),"Check the hero and source media, recapture if changed, then refresh.")
+    requireThat(hero and sameHero(plan,hero,tl) and graph(hero,true,plan.heroNode),"Check the hero and source media, recapture if changed, then refresh.")
     plan.h=hero
     requireThat(plan.group~="" or allowTrack,"Group the hero or explicitly allow ungrouped clips on this track.")
     requireThat(selected(plan)>0,"Include at least one ready clip.")
+    if plan.node then
+        requireThat(fixedAction(plan,"select"))
+        local t=sameClock(plan)
+        requireThat(t:GetCurrentTimecode()==plan.tc and sameHero(plan,t:GetCurrentVideoItem(),t)
+            and sourceOK(plan),"Return to the hero.")
+        requireThat(fixedAction(plan,"recall"))
+        requireThat(sameClock(plan):GetCurrentTimecode()==plan.tc and sourceOK(plan),"Hero changed.")
+    end
     local index=layout(tl,false)
     same(plan)
     plan.done={};plan.recovery={}
@@ -566,13 +741,13 @@ local function run(plan,allowTrack,progress,stop)
                 bmd.wait(.25);cur=sameClock(plan)
             end
             local h=cur:GetCurrentVideoItem()
-            requireThat(h and cur:GetCurrentTimecode()==plan.tc and sameHero(plan,h,cur) and graph(h,true),
+            requireThat(h and cur:GetCurrentTimecode()==plan.tc and sameHero(plan,h,cur) and graph(h,true,plan.heroNode),
                 "Check the hero. Bypass its Live node manually.")
             local graphNow=h:GetNodeGraph()
             sameClock(plan)
-            requireThat(graphNow:SetNodeEnabled(1,false),"Check the hero. Bypass its Live node manually.")
+            requireThat(graphNow:SetNodeEnabled(plan.heroNode or 1,false),"Check the hero. Bypass its Live node manually.")
             local current=sameClock(plan):GetCurrentVideoItem()
-            requireThat(id(current)==plan.hid and current:GetNodeGraph():GetNodeEnabled(1)==false,"Check hero bypass.")
+            requireThat(id(current)==plan.hid and current:GetNodeGraph():GetNodeEnabled(plan.heroNode or 1)==false,"Check hero bypass.")
             plan.h=current
         end
     end)
@@ -632,13 +807,13 @@ if old and old.Visible then
 end
 -- Resolve owns this window. Keep native focus and checkbox indicators, and
 -- provide every state in words even on hosts without per-cell color support.
-local muted="color:#b4b6ba;font-size:12px;"
-local caption="color:#edece9;font-weight:600;font-size:13px;padding:5px 0;"
+local muted="color:#c8cacf;font-size:13px;"
+local caption="color:#edece9;font-weight:600;font-size:13px;padding:3px 0;"
 local warning="color:#ffbf91;background:#362720;padding:6px;border-left:2px solid #e99963;"
 local selectedStyle="color:#f0d5b1;background:#2c2925;padding:6px 9px;border-left:2px solid #a48761;"
 local visitedStyle="color:#fbdbac;background:#382e20;padding:6px 9px;border-left:2px solid #e8b977;font-weight:600;"
-local sourceStyle="background:#242426;color:#f5f2ec;padding:8px 10px;font-weight:600;border-left:2px solid #e6b571;"
-local scopeStyle="background:#242426;color:#dcdddf;padding:8px 10px;font-weight:600;border-left:2px solid #55565b;"
+local sourceStyle="background:#242426;color:#f5f2ec;padding:5px 8px;font-weight:600;border-left:2px solid #e6b571;"
+local scopeStyle="background:#242426;color:#dcdddf;padding:5px 8px;font-weight:600;border-left:2px solid #55565b;"
 local secondary=[[
 QPushButton {background:#343538;color:#e0e0e1;border:1px solid #48494d;border-radius:4px;padding:5px 9px;}
 QPushButton:hover {background:#414246;}
@@ -654,53 +829,67 @@ QPushButton:pressed {background:#d6a15d;}
 QPushButton:disabled {background:#353536;color:#b2b3b6;border-color:#464649;}
 ]]
 local treeStyle=[[
-QTreeWidget {background:#1a1a1c;alternate-background-color:#202022;color:#e2e2e3;border:1px solid #414145;border-radius:3px;}
+QTreeWidget {font-size:13px;background:#1a1a1c;alternate-background-color:#202022;color:#e2e2e3;border:1px solid #414145;border-radius:3px;}
 QTreeWidget::item {padding:6px 3px;}
 QTreeWidget::item:hover {background:#323235;}
 QTreeWidget::item:selected {background:#51412d;color:#fff8ed;border-bottom:1px solid #9e7b51;}
 QHeaderView::section {background:#303033;color:#c5c6ca;padding:6px 3px;border:0;border-bottom:1px solid #434347;}
 ]]
+-- Reserve the space for text before the flexible shot list is laid out.
+-- Errors get a separate full-width row. Keep instructions opt-in.
 local function label(id,txt,css,weight)
-    return ui:Label{ID=id,Text=txt,TextFormat="PlainText",StyleSheet=css or "",Weight=weight or 0,WordWrap=true}
+    local wrap=id=="Message" or id=="Guide"
+    local height=id=="Guide" and 76 or id=="Message" and 26 or 34
+    return ui:Label{ID=id,Text=txt,TextFormat="PlainText",StyleSheet=css or "",
+        Weight=weight or 0,WordWrap=wrap,MinimumSize={0,height}}
 end
+local buttonWidth={Help=108,Refresh=94,AddShots=132,Select=128,Toggle=122,Choose=132,
+    Unvisited=144,Pick=116,Restore=166,Run=172,KeepOpen=120,ConfirmClose=126}
 local function button(id,text,weight,tip,enabled,css)
-    return ui:Button{ID=id,Text=text,ToolTip=tip,Weight=weight,Enabled=enabled~=false,StyleSheet=css or secondary}
+    return ui:Button{ID=id,Text=text,ToolTip=tip,Weight=weight,MinimumSize={buttonWidth[id] or 96,34},
+        Enabled=enabled~=false,StyleSheet=css or secondary}
 end
-local win=disp:AddWindow({ID="HeroMatchLive06",WindowTitle="HeroMatch Live   •   0.7.0 · Preview changes",Geometry={380,155,744,490},
+local win=disp:AddWindow({ID="HeroMatchLive06",WindowTitle="HeroMatch Live   •   0.8.0",Geometry={320,140,820,520},
     WindowFlags={Window=true,WindowStaysOnTopHint=true,WindowCloseButtonHint=true}},
-    ui:VGroup{Spacing=8,
+    ui:VGroup{Spacing=5,
         ui:HGroup{Weight=0,Spacing=6,
             label("Brand","HeroMatch","font-size:19px;font-weight:600;color:#f4f2ee;",1.65),
-            label("Space","ACEScct   /   AP1","font-size:12px;color:#d5c4ac;",3.25),
+            label("Space","ACEScct   /   AP1","font-size:13px;color:#d5c4ac;",3.25),
             button("Help","Guide",1,"Show the steps to match shots."),
             button("Refresh","Refresh",1.15,"Reset the selection from the active HeroMatch node. To capture a new frame, press Add Hero Shot on the node.")},
-        label("Guide","","color:#dedcd9;background:#242426;padding:8px 10px;border-left:2px solid #77777a;"),
+        label("Guide","","color:#dedcd9;background:#242426;padding:5px 8px;border-left:2px solid #77777a;"),
         ui:HGroup{Weight=0,Spacing=6,
-            label("Source","Hero    —",sourceStyle,2.1),label("Scope","Group    —",scopeStyle,1.65),
-            ui:CheckBox{ID="Whole",Text="Whole timeline",Weight=1.22,Checked=false,
+            label("Source","Hero    —",sourceStyle,2.4),label("Scope","Group    —",scopeStyle,1.6)},
+        ui:HGroup{ID="Setup",Weight=0,Spacing=8,
+            label("NodeLabel","Target node",caption,.72),
+            ui:ComboBox{ID="Node",Weight=1.75,MinimumSize={182,32},
+                ToolTip="Fixed node uses HeroMatch already on this Clip node. Other nodes stay in place."},
+            ui:CheckBox{ID="Whole",Text="Whole timeline",Weight=1.22,Checked=false,MinimumSize={158,32},
                 ToolTip="Include other groups and ungrouped shots on all video tracks when you press Add Shots."},
             button("AddShots","Add Shots",1.22,"Queue eligible shots in this scope. Existing exclusions stay in place.",false,primary)},
         ui:HGroup{Weight=0,Spacing=6,label("Summary","Checking clips…",caption,4.2),
             button("Select","Exclude all",1,"Change all eligible shots in this list."),
             button("Toggle","Exclude shot",1.14,"Change only the selected row.")},
         ui:Tree{ID="Shots",ColumnCount=6,HeaderHidden=false,RootIsDecorated=false,SortingEnabled=false,
-            MinimumSize={580,140},AlternatingRowColors=true,StyleSheet=treeStyle,
+            Weight=1,MinimumSize={748,140},AlternatingRowColors=true,StyleSheet=treeStyle,
             Events={ItemClicked=true,ItemDoubleClicked=true,CurrentItemChanged=true}},
         ui:HGroup{Weight=0,Spacing=6,label("Hint","",muted,4.2),
             button("Choose","Choose by #",1.18,"Show the optional shot-number picker."),
             button("Unvisited","Next unvisited",1.14,"Jump to the next copy you have not visited.",false)},
         ui:HGroup{Weight=0,Spacing=6,
-            ui:CheckBox{ID="Live",Text="Hero Status shows Live",Weight=2.1,Checked=false,
-                StyleSheet="color:#f0efed;padding:2px 0;",ToolTip="Check the hero’s OFX Status before matching."},
             ui:LineEdit{ID="Numbers",Text="",PlaceholderText="1, 4-8, 12",Weight=1.8,
                 ToolTip="Use row numbers from the # column. Overlaps count once. Protected rows stay unchanged."},
             button("Include","Include",.9,"Add these numbers to your selection."),
             button("Pick","Select only",1.1,"Replace your selection with these numbers.")},
         ui:HGroup{Weight=0,Spacing=8,
-            label("CloseWarning","Closing clears Restore history. Your grade versions stay in Resolve.",warning,3.4),
+            label("CloseWarning","Closing clears Restore history.",warning,3.4),
             button("KeepOpen","Keep open",1.25,"Continue reviewing with Restore history available.",false,primary),
             button("ConfirmClose","Close panel",1.25,"Close and clear Restore history for all passes.",false)},
-        ui:HGroup{Weight=0,Spacing=8,label("Message","",muted,3.4),
+        label("Message","",muted),
+        ui:HGroup{Weight=0,Spacing=8,
+            ui:CheckBox{ID="Live",Text="Hero Status shows Live",Weight=2.1,Checked=false,
+                MinimumSize={200,32},StyleSheet="color:#f0efed;padding:2px 0;",
+                ToolTip="Check the hero’s OFX Status before matching."},
             button("Restore","Restore versions",1.6,"Reselect the original local versions. The new versions stay available.",false),
             button("Stop","Stop",1,"Stop before the next shot. Completed versions stay available.",false),
             button("Run","Match shots",1.65,"Apply a new local HeroMatch version to each selected shot.",false,primary)}
@@ -732,24 +921,59 @@ local function exitPanel()
     dismissClose()
     win:Hide();disp:ExitLoop()
 end
-local function note(str,bad)
+-- Clip only optional display text. Keep the full name in the tooltip.
+-- Lua 5.1 string lengths are bytes, so back up over UTF-8 continuation bytes.
+local function brief(control,text,limit,tip)
+    local full=tostring(text or "")
+    local line=full:gsub("[\r\n\t]+"," ")
+    if #line>limit then
+        local n=limit
+        while n>0 and line:byte(n+1)>=128 and line:byte(n+1)<192 do n=n-1 end
+        line=line:sub(1,n).."…"
+    end
+    control.Text=line
+    control.ToolTip=tip or full
+end
+local function hint(text,tip,bad)
+    local wrap=bad and #text>58 or false
+    w.Hint.WordWrap=wrap
+    w.Hint.MinimumSize={0,wrap and 52 or 34}
+    if bad then
+        w.Hint.Text=text
+        w.Hint.ToolTip=tip or text
+    else
+        brief(w.Hint,text,60,tip)
+    end
+    w.Hint.Visible=text~=""
+end
+local function note(str,bad,tip)
     dismissClose()
     w.Message.StyleSheet=bad and warning or muted
     w.Message.Text=str
+    w.Message.ToolTip=tip or str
+    w.Message.Visible=str~=""
+    -- Reserve two lines for a warning rather than truncating the reason.
+    w.Message.MinimumSize={0,bad and 50 or 26}
 end
 local function guide()
     w.Guide.Visible=showHelp
     w.Help.Text=showHelp and "Hide guide" or "Guide"
     if browsing then
-        local navigation=reviewPass and "Next unvisited skips shots you’ve already visited. A blocked jump stays unvisited.\n" or ""
-        w.Guide.Text=navigation.."1   Pause on the target. Check its OFX Status. The list shows the original pass.\n"..
-            "2   For 3 or 5 frames, press Scan Frames and wait for the playhead to return. Skip this for Single frame.\n"..
-            "3   Press Check Match. To lock a Live shot, press Freeze Live Match within a minute of scanning."
+        local first=reviewPass and "Next unvisited skips shots you’ve checked." or "Double-click a Copied row to visit it."
+        w.Guide.Text="1   "..first.."\n"..
+            "2   For 3 or 5 frames, use Scan Frames and wait for return.\n"..
+            "3   Check Match, then Freeze Live Match to lock."
         return
     end
-    w.Guide.Text="1   Set Frame sampling and Skin protection. For 3 or 5 frames, use Scan Frames first. Press Add Hero Shot.\n"..
-        "2   Press Add Shots for the group or track, or tick Whole timeline first. Use Choose by # to include more shots or select a subset.\n"..
-        "3   Check the hero’s OFX Status. If it says Live, tick the box and press Match. Each shot gets a local version."
+    if plan and plan.node then
+        w.Guide.Text="1   Put HeroMatch on the same dedicated node in your template.\n"..
+            "2   Pick the node number. Click Add Shots.\n"..
+            "3   Confirm Live and match. Keep Effects open and Resolve in front."
+        return
+    end
+    w.Guide.Text="1   Pause on the reference and click Add Hero Shot.\n"..
+        "2   Click Add Shots. Choose Whole timeline for all groups.\n"..
+        "3   Confirm Live on the hero, then click Match."
 end
 local tint={
     Ready={R=.89,G=.89,B=.90,A=1},
@@ -785,7 +1009,7 @@ local function fill()
     local header=w.Shots:NewItem()
     for i,s in ipairs({"#","Shot","Track","Sample","Status","Details"}) do header.Text[i-1]=s end
     w.Shots:SetHeaderItem(header)
-    for i,n in ipairs({58,166,60,116,104,178})do w.Shots.ColumnWidth[i-1]=n end
+    for i,n in ipairs({56,218,62,112,106,170})do w.Shots.ColumnWidth[i-1]=n end
     if not plan then return end
     for i,row in ipairs(plan.rows) do
         local item=w.Shots:NewItem()
@@ -848,7 +1072,7 @@ local function reviewTips(rows)
     w.Toggle.ToolTip=tip(neighbor(i,1,#rows))
 end
 local function reviewLine(i,n,row)
-    return i.." of "..n.."    ·    V"..row.track.."    "..row.tc.."    ·    "..row.name
+    return i.." of "..n.."   ·   V"..row.track.."   ·   "..row.tc
 end
 local function visit(direction)
     if visiting then return end
@@ -862,7 +1086,7 @@ local function visit(direction)
     elseif direction==0 then
         if not i then
             w.Hint.StyleSheet=muted
-            w.Hint.Text="Double-click a Copied row to visit its sample frame."
+            hint("Double-click a Copied row to visit.")
             return
         end
     else
@@ -891,8 +1115,12 @@ local function visit(direction)
     end
     reviewTips(rows)
     w.Hint.StyleSheet=ok and visitedStyle or warning
-    w.Hint.Text=ok and ("Visited   "..reviewLine(i,#rows,focus)) or
-        ("Check "..i.." of "..#rows.."    ·    "..tostring(err).."    ·    "..focus.name)
+    if ok then
+        hint("Visited   "..i.." of "..#rows,reviewLine(i,#rows,focus).."   ·   "..focus.name)
+    else
+        local text="Check "..i.." of "..#rows.."   ·   "..tostring(err)
+        hint(text,text.."   ·   "..focus.name,true)
+    end
 end
 local function actions()
     dismissClose()
@@ -901,6 +1129,8 @@ local function actions()
     local n=plan and selected(plan) or 0
     local adding=phase=="pinned" or ready
     local picking=ready and #plan.list>0
+    w.NodeLabel.Visible=adding;w.Node.Visible=adding
+    w.Node.Enabled=adding
     w.AddShots.Visible=adding
     w.AddShots.Enabled=adding
     w.AddShots.StyleSheet=picking and secondary or primary
@@ -954,51 +1184,91 @@ local function scopeText(p)
     if p.whole then return "Whole timeline" end
     return p.group~="" and ("Group    "..p.group) or ("Ungrouped    ·    V"..p.track.." only")
 end
+-- List actual node names alongside their 1-based graph indices. Selecting a
+-- destination never relocates the hero or patches a different numbered slot.
+local function slots(p)
+    local g=p.h:GetNodeGraph()
+    local n=g:GetNumNodes()
+    p.slotCount=n
+    w.Node:Clear()
+    if not p.heroNode then w.Node:AddItem("Single node") end
+    for i=1,n do
+        local name=(g:GetNodeLabel(i) or ""):gsub("[%c]"," ")
+        if #name>22 then
+            local last=22
+            while last>0 and name:byte(last+1)>=128 and name:byte(last+1)<192 do last=last-1 end
+            name=name:sub(1,last).."…"
+        end
+        w.Node:AddItem(string.format("%02d   %s",i,name~="" and name or "Fixed node"))
+    end
+    w.Node.CurrentIndex=p.heroNode and p.heroNode-1 or 0
+end
+local function slotSelection(p)
+    local choice=w.Node.CurrentIndex
+    if type(choice)~="number" or choice<0 or choice%1~=0 then return false end
+    local n=choice+(p.heroNode and 1 or 0)
+    if n>p.slotCount then return false end
+    if n==0 then return nil end
+    return n
+end
 local function refresh()
     if visiting or busy() then return end
     phase="idle";plan=nil;numberPicker=false
     w.Live.Checked=false;w.Whole.Checked=false;w.Numbers.Text=""
-    w.Space.Text="Requires ACEScct";w.Source.Text="Hero    —";w.Scope.Text="Scope    —";w.Summary.Text="No targets loaded"
+    brief(w.Space,"Requires ACEScct",42);brief(w.Source,"Hero    —",48);brief(w.Scope,"Scope    —",32)
+    w.Summary.Text="No targets loaded"
     local ok,p=pcall(inspect,true)
     if ok then
-        plan=p;phase="pinned";w.Space.Text=p.space
-        w.Source.Text="Hero    "..p.heroName.."   ·   V"..p.track
-        w.Scope.Text=scopeText(p)
+        plan=p;phase="pinned";slots(p);brief(w.Space,p.space,42)
+        brief(w.Source,"Hero    "..p.heroName.."   ·   V"..p.track,48)
+        brief(w.Scope,scopeText(p),32)
         w.Summary.Text="0 shots queued"
-        w.Hint.Text="Choose Whole timeline to include other groups and tracks."
-        note("Add Shots builds the list. You can review it before matching.")
+        hint(p.node and "HeroMatch must be on this node in every target." or "Click Add Shots to build your list.")
+        note("")
     else
-        showHelp=true
-        w.Hint.Text="Use Add Hero Shot on the connected Clip node."
+        hint("")
         note(tostring(p),true)
     end
     guide();fill();actions()
 end
-local selectionHint="Double-click to include or exclude a shot."
+local selectionHint="Double-click to include or exclude."
 local function queuedNote()
-    note("Match creates local versions and bypasses the hero node. Use Restore versions to return to the originals.")
+    note("",false,"Match creates local versions and bypasses the hero node.")
+    if plan.node then
+        w.Run.ToolTip=string.format("Use Live Match on node %02d only. Keep Resolve in front.",plan.node)
+        return
+    end
+    w.Run.ToolTip="Make a new local version for each shot and bypass the hero."
 end
 function win.On.AddShots.Clicked()
     if visiting or (phase~="pinned" and phase~="ready") then return end
     w.Live.Checked=false
     if w.Numbers.Text:find("%S") then
-        note("Apply or clear the shot numbers before adding shots. The list order may change.",true)
+        note("Apply or clear the shot numbers first.",true)
         return
     end
-    local ok,p=pcall(extendPlan,plan,w.Whole.Checked==true)
+    local selectedSlot=slotSelection(plan)
+    if selectedSlot==false then note("Choose a target node.",true);return end
+    local base=plan
+    if selectedSlot~=plan.node then
+        base={}
+        for k,v in pairs(plan)do base[k]=v end
+        base.node=selectedSlot
+    end
+    local ok,p=pcall(extendPlan,base,w.Whole.Checked==true)
     if not ok then note(tostring(p),true);return end
     plan=p;phase="ready"
-    w.Scope.Text=scopeText(p)
+    brief(w.Scope,scopeText(p),32)
     w.Whole.Checked=p.whole==true
     w.Numbers.Text=""
     fill();actions()
     if #p.list>0 then
-        w.Hint.Text=p.held>0 and (plural(p.held,"shot").." held for review. See Details. Double-click to include.")
-            or (p.restricted and "Your subset is kept. Include new rows by number or double-click." or selectionHint)
+        hint(p.held>0 and (plural(p.held,"shot").." held. See Details.")
+            or (p.restricted and "Subset kept. Double-click to include more." or selectionHint))
         queuedNote()
     else
-        w.Hint.Text=p.whole and "No eligible shots on this timeline." or "Try Whole timeline and press Add Shots again."
-        note("No eligible shots in this scope. Check track locks, versions and existing grades.",true)
+        hint(p.whole and "" or "Try Whole timeline, then Add Shots.")
+        note(p.node and string.format("Place HeroMatch alone on node %02d in the template.",p.node) or "No eligible shots. Check locks, versions and grades.",true)
     end
 end
 function win.On.Choose.Clicked()
@@ -1008,7 +1278,7 @@ function win.On.Choose.Clicked()
     end
     numberPicker=not numberPicker
     w.Hint.StyleSheet=muted
-    w.Hint.Text=numberPicker and "Include adds rows. Select only replaces the selection." or selectionHint
+    hint(numberPicker and "Include adds. Select only replaces." or selectionHint)
     queuedNote();actions()
 end
 local function pickNumbers(include)
@@ -1018,7 +1288,7 @@ local function pickNumbers(include)
     for _,r in ipairs(plan.list) do paint(r) end
     w.Numbers.Text="";w.Live.Checked=false
     w.Hint.StyleSheet=muted
-    w.Hint.Text=plural(count,"shot").." selected by number. Double-click to adjust."
+    hint(plural(count,"shot").." selected by number.")
     queuedNote();actions()
 end
 function win.On.Pick.Clicked()pickNumbers(false)end
@@ -1040,10 +1310,11 @@ local function choose(item)
         local i=indexOf(rows,focus)
         if i then
             w.Hint.StyleSheet=selectedStyle
-            w.Hint.Text="Selected   "..reviewLine(i,#rows,focus).."    ·    Double-click to visit"
+            hint("Selected   "..i.." of "..#rows.."   ·   Double-click to visit",reviewLine(i,#rows,focus).."   ·   "..focus.name)
         else
             w.Hint.StyleSheet=muted
-            w.Hint.Text=focus.tc.."    ·    "..focus.name.."    ·    "..(focus.reason or focus.hold or (focus.omit and "Excluded from this pass" or focus.adjusted and "Sample moved clear of an upper clip" or "Ready to match"))
+            local detail=focus.reason or focus.hold or (focus.omit and "Excluded" or focus.adjusted and "Visible sample" or "Ready")
+            hint(focus.tc.."   ·   "..detail,focus.name.."   ·   "..focus.tc.."   ·   "..detail)
         end
     end
     actions();return true
@@ -1083,7 +1354,7 @@ function win.On.Select.Clicked()
     local exclude=selected(plan)>0
     plan.restricted=exclude
     for _,r in ipairs(plan.list) do setOmit(r,exclude) end
-    focus=nil;w.Hint.Text="Double-click a shot to include or exclude it.";actions()
+    focus=nil;hint(selectionHint);actions()
 end
 function win.On.Help.Clicked() dismissClose();showHelp=not showHelp;guide() end
 function win.On.Refresh.Clicked() refresh() end
@@ -1106,19 +1377,20 @@ end
 function win.On.Run.Clicked()
     if phase~="ready" or selected(plan)==0 then return end
     if w.Whole.Checked and not plan.whole then
-        note("Press Add Shots to include the whole timeline, or clear Whole timeline to keep the list.",true);return
+        note("Press Add Shots or clear Whole timeline.",true);return
     end
     if w.Numbers.Text:find("%S") then
-        note("Press Select only or Include to apply those numbers, or clear the field.",true);return
+        note("Press Select only or Include, or clear the numbers.",true);return
     end
-    if not w.Live.Checked then note("Check the hero’s OFX Status. If it says Live, tick the box above.",true);return end
+    if slotSelection(plan)~=plan.node then note("Node changed. Press Add Shots again.",true);return end
+    if not w.Live.Checked then note("Confirm the hero’s Live status before matching.",true);return end
     phase="running";cancel=false;actions()
     local p=plan
     local ok,msg=pcall(run,p,true,function(i,row,total)
         paint(row)
         w.Summary.Text=string.format("%d of %d     ·     %d%%     ·     %d copied",i,total,math.floor(100*i/total),#p.done)
-        w.Hint.Text=row.tc.."    ·    "..row.name
-        note("Leave the timeline on the Color page during the pass.")
+        hint(row.tc.."   ·   "..row.name)
+        note("Stay on the Color page.")
         disp:StepLoop()
     end,function()return cancel end)
     if not ok and not p.done and not p.recovery and not closing then
@@ -1138,12 +1410,12 @@ function win.On.Run.Clicked()
     p.review=reviewPass
     w.Summary.Text=result.."    ·    "..n.." of "..requested.." selected shots copied"
     w.Hint.StyleSheet=n>0 and selectedStyle or muted
-    w.Hint.Text=n>0 and "Use Next unvisited or double-click a Copied row to visit its sample." or "No copies to review."
+    hint(n>0 and "Double-click a Copied row to visit." or "No copies to review.")
     if p.recovery and #p.recovery>n then
-        note("A grade version needs recovery. Return to this timeline and click Restore versions.",true)
+        note("Return to this timeline and click Restore versions.",true)
     elseif not ok then note(tostring(msg),true)
     elseif n==0 then note("No versions changed. Click Refresh to try again.")
-    else note("Copied means the node is present. Use Check Match on each shot. Live bypass leaves that frame unchanged.") end
+    else note("Copied   ·   Check Match shows any Live bypass.") end
     actions()
     if closing then
         closing=false
@@ -1159,21 +1431,22 @@ function win.On.Restore.Clicked()
     local sameOK,err=pcall(sameClock,last)
     if not sameOK then note(tostring(err),true);return end
     if last~=plan then
-        plan=last;phase="review";w.Space.Text=last.space;w.Source.Text="Hero    "..last.heroName.."   ·   V"..last.track
-        w.Scope.Text=scopeText(last)
+        plan=last;phase="review";brief(w.Space,last.space,42)
+        brief(w.Source,"Hero    "..last.heroName.."   ·   V"..last.track,48)
+        brief(w.Scope,scopeText(last),32)
         local count=pending()
         w.Summary.Text=plural(count,"version").." to restore"
-        w.Hint.Text="Review the previous pass before restoring its versions."
+        hint("Review the previous pass.")
         fill();reviewPass=last.review;reviewAnchor=reviewPass and reviewPass.anchor
         actions();guide();note("Confirm this pass with Restore versions.",true);return
     end
-    local priorSummary,priorHint=w.Summary.Text,w.Hint.Text
+    local priorSummary,priorHint,priorTip,priorWrap=w.Summary.Text,w.Hint.Text,w.Hint.ToolTip,w.Hint.WordWrap
     phase="restoring";cancel=false;closing=false;actions()
     local ok,n,left,reason,attempted=pcall(undo,last,function(i,row,total)
         w.Summary.Text=string.format("Restoring   ·   %d of %d checked",i,total)
         w.Hint.StyleSheet=muted
-        w.Hint.Text=row.tc.."    ·    "..row.name
-        note("Keep the Color page open. Stop to continue later.")
+        hint(row.tc.."   ·   "..row.name)
+        note("Stop to continue later.")
         disp:StepLoop()
     end,function()return cancel end)
     phase="review"
@@ -1182,18 +1455,18 @@ function win.On.Restore.Clicked()
         for _,r in ipairs(plan.recovery) do paint(r) end
         w.Summary.Text=(#plan.recovery-left).." restored    /    "..left.." to review"
         if left==0 then
-            w.Hint.Text="Your new local versions remain available on each matched shot."
+            hint("The new versions remain available.")
             history[#history]=nil
             last=history[#history]
             note(last and "Restored. Use Restore last pass to review the previous changes." or
                 "Original versions active. Enable the hero and recapture to repeat.")
         else
-            w.Hint.Text="Restore versions retries only the remaining shots."
+            hint("Only pending shots will be retried.")
             note(reason or (cancel and "Stopped. Click Restore versions to continue." or
                 "Check locks, versions and group membership. You can retry Restore versions."),true)
         end
     else
-        w.Summary.Text=priorSummary;w.Hint.Text=priorHint
+        w.Summary.Text=priorSummary;hint(priorHint,priorTip,priorWrap)
         note(not ok and tostring(n) or reason or "Stopped. Click Restore versions to continue.",true)
     end
     if closing then closing=false;win:Show() end

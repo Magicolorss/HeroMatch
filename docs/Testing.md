@@ -1,0 +1,60 @@
+# Testing HeroMatch 0.7.0
+
+## What has been verified
+
+The matching workflow used for the public preview was exercised in **DaVinci Resolve Studio 21.2.2.9** on Apple Silicon. Resolve’s Color Management panel showed **ACES 2.0**, **ACEScct** and **Rec.709 BT.1886**. The test used predecoded Sony F65 camera data and a controlled input generator. **No Input Transform** was specific to that setup. Use the correct camera input transform for your own material.
+
+Each timeline used one hero and **three repetitions of four variations of the same take**. This exercised the queue, version management and response to known changes. It leaves performance across different camera angles and lighting an open question. The host used a per-user installation. A facility should verify the system installer on a test machine before deployment.
+
+| Check | 24 fps | 25 fps |
+| --- | ---: | ---: |
+| Frames accepted on hero scan | 5/5 | 3/3 |
+| Initial group → whole timeline | 4 → 12 | 4 → 12 |
+| Independent target versions created | 12/12 | 12/12 |
+| Successful review jumps | 12/12 | 12/12 |
+| Full scan and freeze | 12/12 | 12/12 |
+| Original target versions restored | 12/12 | 12/12 |
+| Locked readings reproduced after reopening | 12/12 | 12/12 |
+
+The OFX reported these corrections at the tested frame in each clip. The pulse introduced a single-frame exposure change. These rounded readings describe the estimated correction. Independent measurements of the output image would be needed to establish residual color error.
+
+| Variation | Single-frame Live | Multi-frame lock |
+| --- | ---: | ---: |
+| Warm | +0.85 EV | +0.85 EV |
+| Bright | −1.15 EV | −1.15 EV |
+| Cool | +0.33 EV | +0.33 EV |
+| Pulse | +0.71 EV | +0.84 EV |
+
+## Repeat the workflow at your facility
+
+You can reproduce the UI checks with your own footage. The numerical values above depend on specific inputs and are not targets for a different scene.
+
+1. **Prepare a duplicate.** Back up the project, then use a duplicate to create one timeline per frame rate. Confirm ACES 2.0 in Color Management and verify the camera input and output transforms. Use one enabled, unlocked video track. Place one hero first, then twelve separate target clips. Use one node stack layer, local grades and a single clean, enabled, connected Clip node on each shot.
+2. **Group the clips.** Assign the hero and four targets to Color group A, the next four to B and the last four to C. Keep group-level corrections neutral for the first test. Record the initial grade version on every clip.
+3. **Capture.** Put HeroMatch on the hero node only. Pause well inside a shot. Choose five frames at 24 fps or three at 25 fps to repeat the test. Click **Scan Frames** and wait for the playhead to return. Press **Add Hero Shot** within 60 seconds. Confirm the correct hero, all requested frames and an empty queue.
+4. **Check the queue.** Press **Add Shots**. Expect four selected. Check **Whole timeline**, press **Add Shots** twice and expect twelve unique targets. Under **Choose by #**, enter `1-4` and press **Select only**, then enter `4-12` and press **Include**. Verify twelve selected, with original grades still active.
+5. **Match and review.** Check the hero Status, confirm **Live** and press **Match 12 shots**. Verify the hero bypass and one active local HeroMatch version on each target. Visit the last target first, then use **Next unvisited**. Count only jumps to the correct clip and sample frame.
+6. **Test independence.** Scan and freeze a target. Confirm another target remains Live. Repeat for the other clips. Record the accepted frame count, estimated exposure and color spread. Compare the image on scopes and during playback.
+7. **Recover and reopen.** Press **Restore versions** before closing the panel. Confirm **12 restored / 0 to review** and verify each original grade. Save and reopen the duplicate, recall the saved matches and compare their locked readings. Return to the originals.
+
+## Evaluate a real scene
+
+Use a hero plus twelve **distinct** shots from one scene. Include wide and close shots, reverse angles, changes in light direction and different ratios of subject to background. Record which differences in light should remain. Make a manual reference pass separately, then compare the same frames with and without HeroMatch using the same output transform.
+
+For each cut, note the subject, intended look, sampled frame, Live or Locked state, accepted frame count and visible artifacts. Inspect skin, neutrals and clipped highlights, and play through the cut to check for exposure drift. Record bypassed fits and manual corrections alongside successful matches. Keep the originals available throughout.
+
+## Troubleshooting and rollback
+
+- **No panel** — Check **Workspace → Scripts → HeroMatch Live**. Automatic dispatch uses English menu names. Confirm that both effects and the three scripts came from the same release.
+- **Protected or excluded shot** — Check the Details column, node count, track locks, local version names and group membership. A transparent graphic on an enabled upper track can still count as coverage.
+- **Missing scan frames** — Move away from the cut, pause, scan again and check the return timecode. Do not freeze a partial scan if you require the full window.
+- **Interrupted restore** — Keep the panel open and return to the original project and timeline. Check changed versions and tracks, then retry **Restore versions**. If the panel has closed, reselect each original local version in Resolve.
+
+For a system installation, quit Resolve and back up the project before changing files. Move the two HeroMatch bundles and all three menu scripts outside their discovery folders. Restore any prior compatible set together and reopen your backed-up project.
+
+| System folder | HeroMatch files |
+| --- | --- |
+| `/Library/OFX/Plugins` | `HeroMatch.ofx.bundle`, `HeroMatchCharts.ofx.bundle` |
+| `/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility` | `HeroMatch Live.lua`, `HeroMatch Scan 3.lua`, `HeroMatch Scan.lua` |
+
+For a per-user or managed deployment, use that installation’s original paths and rollback procedure. Keep unrelated effects and scripts in place.

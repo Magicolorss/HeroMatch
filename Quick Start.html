@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HeroMatch 0.7.0 · Color page practice</title>
+<style>
+:root{color-scheme:dark;--bg:#151516;--box:#242426;--fg:#f3f1ed;--sub:#b9b9bd;--line:#404044;--amber:#e8b977;--soft:#d5c4ac;--hint:#a0dbba}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:1060px;margin:auto;padding:24px clamp(16px,4vw,46px) 44px}
+header,.row,.slim,nav,.brand,.subhead,.keyline{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.subhead,.keyline{justify-content:space-between}
+header{padding-bottom:20px;margin-bottom:34px;border-bottom:1px solid var(--line)}
+.brand{font-weight:680;font-size:21px;letter-spacing:-.55px;gap:9px}
+.brand svg,.label.accent,h3 span,summary span{color:var(--amber)}
+nav{gap:20px}
+a{color:var(--soft);font-size:14px;text-underline-offset:4px}
+nav a{text-decoration:none}a:hover{color:var(--amber);text-decoration:underline}
+.label{font-size:11px;line-height:1.5;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:var(--sub)}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{line-height:1.2;font-weight:600}
+h1{font-size:clamp(30px,4.2vw,44px);letter-spacing:-1.3px;margin:9px 0}
+h2{letter-spacing:-.65px;font-size:27px}
+h3,summary{font-size:16px;margin-bottom:6px}
+h3 span,summary span{font:13px ui-monospace,Menlo,monospace;margin-right:10px}
+p,figcaption,.scope{color:var(--sub)}p+p{margin-top:8px}
+strong{font-weight:600;color:var(--fg)}
+.lede{max-width:78ch}
+.chapter{margin-top:38px;scroll-margin-top:18px}
+.subhead{padding:0 0 12px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.panel{background:var(--box);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:20px 0}
+.pad{padding:18px 20px}.slim{gap:10px}
+button,select{color:var(--fg);font-family:inherit;font-size:13px;font-weight:550;line-height:1.4;background:#343538;border:1px solid #4b4c50;padding:7px 12px;border-radius:4px;cursor:pointer;max-width:100%}
+button:enabled:hover,select:hover{background:#414246}button:disabled{opacity:.49;cursor:default}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.primary{background:var(--amber);color:#21180c;border:0;font-weight:650;padding:10px 21px;font-size:14px}
+.primary:enabled:hover{background:#f2ca90}
+.ref{font-size:17px;font-weight:620;border-left:2px solid var(--amber);padding-left:11px}
+.ref .label{color:var(--soft);margin-right:10px}
+.scope,#count{font-size:14px}
+#count{font-weight:580;font-variant-numeric:tabular-nums}
+.track{height:2px;background:#3f4043}#progress{background:var(--amber);height:100%;width:0;transition:width .2s}
+.tablebox{overflow:auto}
+#shots tr[aria-current=true] td{background:#483a2b;color:#fff5e4}
+#shots tr[aria-current=true] td:first-child{box-shadow:inset 3px 0 var(--amber)}
+#shots tr[data-live=true]:hover td{background:#3a322a}
+#position{font-variant-numeric:tabular-nums;color:var(--amber);font-size:14px}
+#reviewBar{display:flex;gap:6px}
+#reviewBar button{padding-inline:11px}
+#reviewBar .primary{font-size:13px;padding:7px 12px}
+#controls .box{grid-template-columns:repeat(2,minmax(0,1fr))}
+#controls .box .panel{min-width:0}
+#controls .box .keyline{gap:5px 12px}
+.sampleDemo{padding:12px 14px;background:#19191b;border-radius:4px}
+.sampleDemo .keyline{margin:0 0 12px;color:var(--sub);font-size:13px}
+.sampleDemo select{font-size:12px;padding:4px 9px}
+.frameStrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.frameStrip span{display:block;text-align:center;border:1px solid #404044;color:#a6a6ac;border-radius:3px;font:12px/32px ui-monospace,Menlo,monospace}
+.frameStrip .asked{background:#403528;color:#f6d5a6;border-color:#826846}
+.frameStrip .here{background:var(--amber);color:#21180c;border-color:var(--amber);font-weight:600}
+.frameStrip .outside{color:#79797f;background:repeating-linear-gradient(-45deg,#232326 0 2px,transparent 2px 6px)}
+#scanReadout{display:block;margin:10px 0;color:var(--hint);font:13px/1.45 ui-monospace,Menlo,monospace}
+#scanDemo{border-top:1px solid #404044;padding-top:12px;margin-top:12px}
+#scanDemo .buttons{flex-wrap:wrap}
+#scanDemo button{font-size:12px;padding:6px 8px}
+#sampleRange{display:block;font-size:13px;color:var(--soft);margin:8px 0 0}
+#controls .smallnote{font-size:13px;line-height:1.45;margin-top:10px}
+.skinDemo{padding:13px 15px;background:#19191b;border-radius:4px}
+.skinDemo .label{display:block;margin-bottom:10px}
+.skinRow{display:grid;grid-template-columns:105px minmax(0,1fr) 38px;align-items:center;gap:10px;font-size:13px;color:#dfdfe1}
+.skinRow+.skinRow{margin-top:8px}
+.skinRow output{color:var(--fg);text-align:right}
+.skinRow .track{height:6px;border-radius:3px;overflow:hidden}
+.skinRow i{display:block;height:100%;background:var(--amber)}
+.skinRow+.skinRow i{background:#9ca6ae}
+@media(max-width:800px){#controls .box{grid-template-columns:minmax(0,1fr)}}
+#captureHint{color:var(--soft)}
+table{border-spacing:0;width:100%;font-size:14px;text-align:left;white-space:nowrap}
+td,th{padding:9px 10px;border-bottom:1px solid #343437}
+th{font-size:12px;color:#c8c9cc;font-weight:500;background:#303033}
+td{background:#1a1a1c}tr:nth-child(even) td{background:#202022}
+td:first-child,th:first-child{padding-left:20px}
+td:last-child,th:last-child{padding-right:20px;text-align:right}
+.mono,td:nth-child(4),output{font:13px ui-monospace,Menlo,monospace;letter-spacing:-.35px;color:var(--sub)}
+td:nth-child(6){color:var(--sub);font-size:13px}
+td button{padding:5px 9px;font-size:12px;min-width:72px}
+.status{font-weight:550;font-size:13px;color:#e2e2e3}
+.status[data-kind=Live]{color:var(--hint)}.status[data-kind=Matching]{color:var(--amber)}
+.status[data-kind=Restored]{color:#b6cee5}
+.status[data-kind=Protected],.status[data-kind=Excluded],.status[data-kind="Not run"]{color:#abadb3}
+input{accent-color:var(--amber);cursor:pointer}input[type=checkbox]{width:16px;height:16px;vertical-align:middle;margin:0 7px 0 0}
+#message{font-size:14px;margin:10px 0 0;min-height:21px}
+#message.error{color:#ffbf91}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.steps p,details,figcaption,.small{font-size:14px}
+details{padding:14px 0;border-top:1px solid var(--line)}
+summary{cursor:pointer;font-weight:550;margin:0}
+details p{margin:9px 0 0}
+details[open] summary{color:var(--amber)}
+.box{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.box .panel{margin-bottom:0}
+.box .panel p{font-size:14px}
+.keyline{margin:14px 0;font-size:14px}
+.scopeBox{position:relative;overflow:hidden;aspect-ratio:16/8;background:linear-gradient(98deg,#4c3841,#845b43 62%,#dbc390);border-radius:3px;margin:10px 0 16px}
+.window{position:absolute;inset:0 0 0 71%;background:linear-gradient(90deg,transparent 46%,#5d5152 46% 51%,transparent 51%),linear-gradient(#dbe4db 0 45%,#584e4b 45% 48%,#ceddd9 48% 88%,#534843 88%);border-left:6px solid #56464a}
+.subject{position:absolute;inset:59% 30% -33%;background:linear-gradient(100deg,#263137,#575459);border-radius:55% 55% 0 0}
+.subject:after{content:"";position:absolute;left:22%;width:56%;height:66%;top:-55%;background:linear-gradient(115deg,#584037,#e8ae79);border-radius:45% 45% 55% 55%;box-shadow:inset 6px 9px #372f2c}
+#roi{position:absolute;border:2px solid var(--amber);box-shadow:0 0 0 650px #0b1015aa;transition:inset .18s}
+.slider{display:grid;align-items:center;grid-template-columns:106px minmax(50px,1fr) 42px;gap:12px;font-size:14px;margin:15px 0}
+.slider input{width:100%;margin:0;min-width:0}
+.slider output{text-align:right;color:var(--fg)}
+.slider.off{opacity:.48}.slider.off input{cursor:default}
+.reading{display:grid;grid-template-columns:1fr 1fr;background:#19191b;padding:12px 16px;border-radius:4px;margin:18px 0 12px}
+.reading output{display:block;color:var(--amber);font-size:20px;letter-spacing:-.8px;margin-top:2px}
+#modeNote,#advice{margin:7px 0}
+#lab .panel{padding:20px}
+.labGrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(220px,1fr);gap:22px;align-items:center}
+#plate{overflow:hidden;background:#111;border:1px solid var(--line);border-radius:3px;aspect-ratio:16/9}
+#plate svg{display:block;width:100%;height:100%}
+figcaption{font-size:12px;margin-top:9px}
+#patternName{font-size:20px;letter-spacing:-.4px;margin:6px 0 10px}
+.labGrid p{font-size:14px}
+#levels{color:var(--soft);font-variant-numeric:tabular-nums}
+#lab .row{margin-bottom:16px}
+.buttons{display:flex;gap:6px}
+.order{display:grid;grid-template-columns:auto 24px minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:8px;margin-top:18px;padding:0 0 15px;font-size:14px;color:var(--sub)}
+.node{padding:9px 14px;border:1px solid #464649;border-radius:4px;background:var(--box)}
+.node strong{display:block;font-size:15px}.node .label{color:var(--amber)}
+.line{height:1px;background:#8d8176}
+footer{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:17px;border-top:1px solid var(--line);gap:12px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:800px){.box,.labGrid{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:1fr}.steps p{max-width:66ch}.subhead{margin-bottom:12px}.labGrid{gap:12px}.slider{grid-template-columns:106px minmax(0,1fr) 42px}.order{grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}.order>span:nth-child(-n+2){display:none}}
+@media(max-width:680px){.pad,#lab .panel{padding:14px}.row{gap:11px}.mono,th:first-child,td:nth-child(3),th:nth-child(3),td:nth-child(4),th:nth-child(4),th:nth-child(6),td:nth-child(6){display:none}td,th{padding:9px 5px}td:nth-child(2),th:nth-child(2){padding-left:14px;white-space:normal}td:last-child,th:last-child{padding-right:14px}td:nth-child(5) .mobile{font-size:11px;display:block;color:var(--sub);white-space:normal}.ref{font-size:16px}.primary{padding:10px 14px}header{margin-bottom:22px}nav{gap:14px}.chapter{margin-top:30px}.node{padding:8px}.node strong{font-size:13px}.buttons{margin-left:auto}.label{font-size:10px}.keyline{gap:5px}}
+@media(min-width:681px){.mobile{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Offline Color page rehearsal */
+#practicePanel{box-shadow:0 6px 22px #0002}
+#practicePanel .tablebox{max-height:344px;scroll-padding-top:36px}
+#practicePanel th{position:sticky;top:0;z-index:1}
+#practicePanel th:first-child,#practicePanel td:first-child{display:table-cell}
+#practicePanel .status[data-kind=Ready],#heroState{color:var(--hint)}
+#reviewBar{flex-wrap:wrap}
+#pickRows{padding:10px 20px 15px;background:#1e1e20}
+#pickRows summary{font-size:13px;font-weight:600;color:var(--fg);width:fit-content;
+ background:#343538;border:1px solid #4b4c50;padding:6px 12px;border-radius:4px}
+#pickRows:not([open]) summary span+span,#pickRows[open] summary span:first-child{display:none}
+#pickRows summary span{margin:0;font:inherit;color:inherit}
+#pickRows summary:hover{background:#414246}
+#pickRows[open] summary{color:var(--amber);border-color:#876840}
+#include{color:var(--hint)}
+#pickRows .slim{margin-top:10px}
+#numbers{background:#111112;color:var(--fg);border:1px solid #55555b;padding:7px 10px;
+ cursor:text;border-radius:4px;font:14px ui-monospace,Menlo,monospace;width:13em;max-width:100%}
+#rowNote{color:var(--sub);font-size:13px}
+#stage{color:var(--amber);font-variant-numeric:tabular-nums}
+#launch{border-top:1px solid var(--line);gap:16px}
+
+#feedback{background:#1e1e20;padding:12px 20px}
+#message{margin:0;flex:1 1 220px}
+#practicePanel .slim label,#practicePanel .row label{font-size:14px}
+#scopeChoice,#tools,#reviewControls{padding:10px 20px}
+#scopeChoice{background:#19191b}
+#heroState{font-weight:550;font-size:13px;margin-left:8px}
+#count{flex:1 1 16em}
+#sampleRole{max-width:100%}
+#sampleDemoLabel{font-size:13px}
+#reviewControls{border-top:1px solid var(--line)}
+#position{flex:1 1 14em}
+#controls,#lab,#help{margin-top:0;padding:18px 0}
+details.chapter>summary{font-size:17px;letter-spacing:-.3px}
+details.chapter>summary span{margin-left:8px;font-size:12px;letter-spacing:0;color:var(--sub)}
+details.chapter .lede{margin-top:12px}
+#help{padding-top:20px}
+#help>.subhead h2{font-size:18px;letter-spacing:-.3px}
+#steps{margin:25px 0}
+@media(max-width:680px){
+ #practicePanel td:first-child,#practicePanel th:first-child{padding-left:10px}
+ #practicePanel td:nth-child(2),#practicePanel th:nth-child(2){padding-left:4px}
+ #pickRows,#feedback,#scopeChoice,#tools,#reviewControls{padding:12px 14px}
+ #launch button{flex:1 1 auto}#steps{gap:14px}
+ details.chapter>summary span{margin:4px 0 0 20px;display:block}
+}
+</style>
+</head>
+<body>
+<main id="top">
+<header>
+<div class="brand"><svg width="29" height="26" viewBox="0 0 30 28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="10" height="22" rx="3"/><rect x="18" y="3" width="10" height="22" rx="3"/><path d="M12 14h6"/></svg>HeroMatch</div>
+<nav aria-label="Guide sections"><a href="#practice">Quick start</a><a href="#controls">OFX controls</a><a href="#lab">Charts</a><a href="#help">Help</a></nav>
+</header>
+<div class="label accent">0.7.0 &nbsp; / &nbsp; Color page &nbsp; / &nbsp; ACEScct</div>
+<h1 id="practice">One hero, as many shots as you need</h1>
+<p class="lede">Open an ACEScct project on the Color page. Set the node graph to <strong>Clip</strong>.</p>
+<div class="steps" id="steps">
+<section><h3><span>01</span>Add Hero Shot</h3><p>Pick your reference. Drop HeroMatch onto its single empty, connected node. Pause on a lit frame and click <strong>Add Hero Shot</strong> in Effects.</p></section>
+<section><h3><span>02</span>Add Shots</h3><p>Click <strong>Add Shots</strong> in the panel to list the group. For an ungrouped hero, this adds ungrouped shots on its track. Tick <strong>Whole timeline</strong> before adding shots to include other groups and tracks.</p></section>
+<section><h3><span>03</span>Match</h3><p>Check the list and double-click to exclude a row. Confirm the hero’s OFX Status reads <strong>Live</strong>. Click <strong>Match</strong> after checking the shot count. Each target gets a new local version and its own node.</p></section>
+</div>
+<section id="practicePanel" class="panel" aria-labelledby="practiceTitle">
+<div class="pad row"><h3 id="practiceTitle">Try it here <span class="label" style="margin-left:6px">Offline demo</span></h3>
+<div class="slim"><label for="scene" class="scope">Example</label><select id="scene"><option>Station · Dusk</option><option>HM Test A</option><option>Ungrouped · V1</option></select><button id="reset">Reset demo</button></div></div>
+<div class="pad row" id="launch"><div class="ref"><span class="label">Hero</span> <span id="hero">Station wide</span><span id="heroState" role="status"></span></div>
+<button class="primary" id="addHero">Add Hero Shot</button></div>
+<div class="row" id="scopeChoice" hidden><span class="scope" id="scope"></span>
+<div class="slim"><label><input type="checkbox" id="whole">Whole timeline</label><button id="addShots" class="primary">Add Shots</button></div></div>
+<div class="row" id="feedback"><span id="stage" class="label"></span><p id="message" role="status"></p></div>
+<div id="tools" class="row" hidden><span id="count" aria-live="polite"></span><button id="all">Exclude all</button></div>
+<details id="pickRows" hidden><summary id="choose"><span>Choose by #</span><span>Hide numbers</span></summary>
+<div class="slim"><label for="numbers">Shot numbers</label><input id="numbers" type="text" placeholder="1, 4-8" autocomplete="off" aria-describedby="rowNote"><button id="only">Select only</button><button id="include">Include</button></div>
+<p id="rowNote">Use the # column. <strong>Select only</strong> replaces your selection. <strong>Include</strong> adds to it. Repeated numbers count once. Protected rows stay untouched.</p></details>
+<div class="track"><div id="progress"></div></div>
+<div class="tablebox" id="shotTable" hidden><table aria-label="Practice shots in timeline order"><thead><tr><th>#</th><th>Shot</th><th>Track</th><th>Sample</th><th>Status</th><th>Details</th><th aria-label="Shot action"></th></tr></thead><tbody id="shots"></tbody></table></div>
+<div id="reviewControls" class="row" hidden><span id="position" role="status" hidden></span><div id="reviewBar" hidden><button id="prevLive">Previous Live</button><button id="nextLive">Next Live</button><button class="primary" id="unvisited">Next unvisited</button></div></div>
+<div class="pad row" id="actions" hidden>
+<label id="confirm"><input id="live" type="checkbox">Hero Status shows Live</label>
+<div class="slim"><button id="restore" hidden>Restore versions</button><button id="stop" hidden>Stop</button><button class="primary" id="run">Match shots</button></div>
+</div>
+</section>
+<p class="small" style="margin-bottom:28px">This demo never opens Resolve. The station example has four eligible shots. Look for <strong>Visible sample</strong> on Platform. Its midpoint is covered, so the playhead visits a nearby clear frame. Try <strong>Whole timeline → Add Shots</strong> for twelve. These are sample counts. Your timeline can contain more.</p>
+<details class="chapter" id="controls">
+<summary>Fine-tune the match <span>Frame sampling · Skin protection · Exposure and balance</span></summary>
+<p class="lede">Expand <strong>01 Sampling and freeze</strong> to scan more frames, or <strong>02 Correction</strong> for exposure, color balance and skin protection. Set these on the hero before adding it. The examples below run separately from the shot list.</p>
+<div class="box">
+<section class="panel pad">
+<h3><span>01</span>Sampling and freeze</h3>
+<label class="keyline">Sample area<select id="area"><option>Full frame</option><option>Center half</option><option>Center quarter</option><option>Left third</option><option>Right third</option></select></label>
+<div class="scopeBox" role="img" aria-label="Subject centered in front of a wall, with a bright window on the right"><span class="window"></span><span class="subject"></span><span id="roi"></span></div>
+<div class="label accent" id="sampleLabel"></div><p id="advice" aria-live="polite"></p>
+<label class="keyline">Frame sampling<select id="frames"><option>Single frame</option><option>3 frames</option><option>5 frames</option></select></label>
+<label class="small"><input type="checkbox" id="allFrames">Require all frames</label>
+<p class="smallnote" style="margin-bottom:12px">For three or five frames, require the full count before saving a hero or freezing a shot. Leave this off to accept at least two usable frames. Single frame, playback and existing locks stay unchanged.</p>
+<div class="sampleDemo">
+<label class="keyline">Practice playhead<select id="edge"><option>Middle of clip</option><option>First frame</option><option>Last frame</option></select></label>
+<div id="frameStrip" class="frameStrip" aria-hidden="true"></div>
+<output id="sampleRange" for="frames edge" aria-live="polite"></output>
+<div id="scanDemo" hidden>
+<div class="row"><label id="sampleDemoLabel">Try a <select id="sampleRole"><option>Live target</option><option>New hero</option></select></label><button id="resetScan">Reset example</button></div>
+<div id="scanTime" class="smallnote" hidden></div>
+<output id="scanReadout" aria-live="polite" for="frames edge demoScan demoCheck demoLock"></output>
+<div class="buttons"><button id="demoScan" class="primary">Scan Frames</button><button id="demoCheck">Check Match</button><button id="demoLock" disabled>Freeze Live Match</button></div>
+</div>
+</div>
+<p class="smallnote" id="sampleHelp">Choose <strong>5 frames</strong> above to rehearse a target scan. Striped cells are outside this example clip. The count is frames used / requested.</p>
+<p class="smallnote">In Resolve, pause on the shot, press <strong>Scan Frames</strong> and wait for the playhead to return. Three-frame mode checks only the nearest neighbors. Stay on that frame and finish within <strong>60 seconds</strong>.</p>
+<p class="smallnote"><strong>Hero</strong> — press <strong>Check Match</strong> after scanning. If it says Hero ready, click <strong>Add Hero Shot</strong> or use <strong>Save reference only</strong> for a manual match. <strong>Live target</strong> — press <strong>Check Match</strong> and then <strong>Freeze Live Match</strong> to hold the result. Scanning alone leaves Live playback unchanged.</p>
+</section>
+<section class="panel pad">
+<h3><span>02</span>Correction</h3>
+<label class="keyline">Match mode<select id="mode"><option>Exposure + balance</option><option>Exposure only</option><option>Balance only</option></select></label>
+<div class="slider" id="strengthRow"><label for="strength">Match strength</label><input type="range" min="0" max="1" value="1" step=".01" id="strength"><output for="strength" id="strengthValue">1.00</output></div>
+<div class="slider" id="exposureRow"><label for="exposure">Exposure</label><input type="range" min="0" max="1" value="1" step=".01" id="exposure"><output for="exposure" id="exposureValue">1.00</output></div>
+<div class="slider" id="balanceRow"><label for="balance">Color balance</label><input type="range" min="0" max="1" value="1" step=".01" id="balance"><output for="balance" id="balanceValue">1.00</output></div>
+<div class="slider" id="skinRow"><label for="skin">Skin protection</label><input type="range" min="0" max="1" value="0" step=".01" id="skin" aria-describedby="skinHint"><output for="skin" id="skinValue">0.00</output></div>
+<div class="reading"><div><span class="label">Exposure shift</span><output id="ev" for="mode strength exposure"></output></div><div><span class="label">Channel spread</span><output id="spread" for="mode strength balance"></output></div></div>
+<p id="modeNote" aria-live="polite"></p>
+<div class="skinDemo">
+<span class="label">Color correction applied</span>
+<div class="skinRow"><span>Strong skin key</span><span class="track"><i id="warmBar"></i></span><output id="warmMix" for="skin mode strength balance"></output></div>
+<div class="skinRow"><span>Outside key</span><span class="track"><i id="otherBar"></i></span><output id="otherMix" for="mode strength balance"></output></div>
+</div>
+<p class="smallnote" id="skinHint">Try Skin protection at 0.35 to reduce the color shift on likely skin tones. The shared exposure correction stays in place. Warm objects such as wood can also qualify.</p>
+<p class="smallnote">In <strong>Check Match</strong>, <strong>key %</strong> is the average mask coverage across the image. The slider sets protection strength. The color key does not detect faces or assign a confidence score.</p>
+<p class="smallnote">This example uses a +0.85 EV correction and 0.21 stops of channel spread before local protection. The bars show the two extremes of a soft color key.</p>
+</section>
+<section class="panel pad">
+<h3><span>03</span>Review</h3>
+<label class="keyline">Capture model <select id="captureModel"><option>CAT16</option><option>Bradford</option></select></label>
+<p aria-live="polite" id="captureHint"></p>
+<p>This setting applies to the next capture only. Recapture the hero to change models. Saved heroes, Live matches and locked corrections stay unchanged.</p>
+<p><strong>Strict review</strong> bypasses a frame if its tonal distribution differs too much. <strong>Soft review</strong> eases the correction near rejection limits.</p>
+<p>In Sampling and freeze, press <strong>Check Match</strong> on a target. Spread is the gap between the largest and smallest channel gains, in stops. For a fixed correction, press <strong>Freeze Live Match</strong> on a good Live frame.</p>
+</section>
+<section class="panel pad">
+<h3><span>04</span>Manual match</h3>
+<p>Expand <strong>04 Manual match</strong> and click <strong>Save reference only</strong> on the reference. On each target use <strong>Match Shot</strong> for one locked correction or <strong>Live Match</strong> to adapt each frame.</p>
+<p><strong>Recall Hero</strong> retrieves a reference from a saved hero or Live node. <strong>Clear This Match</strong> returns just the current node to bypass.</p>
+</section>
+</div>
+</details>
+<details class="chapter" id="lab">
+<summary>Practice with HeroMatch Charts <span>Optional · Manual match</span></summary>
+<p class="lede">Use two disposable clips in an ACEScct project. Set ACES 2.0 in Project Settings for the ACES 2.0 test. Verify the output transform for your display. The chart replaces the picture.</p>
+<div class="order" aria-label="On each clip connect HeroMatch Charts to HeroMatch in series">
+<span>Clip input</span><span class="line"></span><div class="node"><span class="label">Node 01</span><strong>HeroMatch Charts</strong>ACEScct / AP1</div><span class="line"></span><div class="node"><span class="label">Node 02</span><strong>HeroMatch</strong>Full frame</div>
+</div>
+<div class="steps">
+<section><h3><span>01</span>Build both clips</h3><p>On each connected Clip node, apply <strong>HeroMatch Charts</strong>. Use the same <strong>Test chart</strong> and set <strong>Output</strong> to <strong>ACEScct / AP1</strong>. Add a serial node after it with <strong>HeroMatch</strong>.</p></section>
+<section><h3><span>02</span>Capture the reference</h3><p>On the first clip, set <strong>Shot</strong> to <strong>Hero</strong>. On its second node keep <strong>Full frame</strong>. Choose <strong>04 Manual match → Save reference only</strong>. Use manual matching here. The panel protects two-node graphs.</p></section>
+<section><h3><span>03</span>Check a target</h3><p>On the second clip, set <strong>Shot</strong> to <strong>Bright +1.15 EV</strong>. On node 02 press <strong>Live Match</strong>, then <strong>Check Match</strong>. At full strength expect about −1.15 EV. Try Warm and Cool next.</p></section>
+</div>
+<div class="panel">
+<div class="row">
+<label class="slim"><span class="scope">Test chart</span><select id="pattern"><option>PLUGE / BT.814 SDR</option><option>PLUGE / BT.814 HLG</option><option>Near black / EBU 3373</option><option>ACES / 17-step wedge</option><option>AP1 / Hue and highlight</option></select></label>
+<div class="buttons"><button id="prev" aria-label="Previous chart">←</button><button id="next" aria-label="Next chart">→</button></div>
+</div>
+<div class="labGrid">
+<figure><div id="plate"></div><figcaption>Illustration only. Contrast is exaggerated. Do not use for calibration.</figcaption></figure>
+<div aria-live="polite"><div class="label accent" id="patternNumber"></div><h3 id="patternName"></h3><p id="levels"></p><p id="purpose"></p><p id="source"></p></div>
+</div>
+</div>
+<p class="small">The first three illustrations show original 10-bit input levels. HeroMatch Charts converts them to scene values. An ACES output transform may hide below-black detail. Keep the gray strip in the sample. Recapture after changing patterns. The effect also includes ColorChecker Classic 24 and Digital SG 140.</p>
+</details>
+<aside class="chapter" id="help">
+<div class="subhead"><h2>Help and practice</h2><a href="#top">Back to top ↑</a></div>
+<details open><summary>Practice with 12 shots</summary>
+<p>In the interactive example above, select Station · Dusk. Press <strong>Add Hero Shot</strong> and then <strong>Add Shots</strong>. Four targets belong to the first group. Check <strong>Whole timeline</strong> and press <strong>Add Shots</strong> again for 12. Confirm Live and try Match 12 shots. Use Next unvisited to check every copy. Then try Restore versions.</p>
+<p>This example uses simulated controls. In Resolve, use a duplicate timeline with one reference clip and 12 clean targets. Confirm the ACES version in Project Settings. The output transform label alone cannot identify it.</p></details>
+<details><summary>Why does Check Match show Live 1/5?</summary>
+<p>Live can use several frames when the host supplies distinct neighboring frames. Some Resolve requests return the current picture repeatedly. <strong>Live 1/5</strong> means only one of the five requested frames contributed. Cuts, missing samples and large changes can also reduce the count.</p>
+<p>Select <strong>3 frames</strong> or <strong>5 frames</strong> on a paused clip. Click <strong>Scan Frames</strong> on the OFX node and let the playhead return. For three frames, Resolve runs <strong>HeroMatch Scan 3</strong>. For five, it runs <strong>HeroMatch Scan</strong>. Check both entries under Workspace → Scripts if the playhead stays still. Finish on that frame within <strong>60 seconds</strong> of starting the scan. Repeat the scan if you move away, change the sample area or miss the window.</p>
+<p>On your hero, choose <strong>Add Hero Shot</strong> for a group or <strong>Save reference only</strong> for manual matching. On each Live target where you want a fixed correction, scan that target, use <strong>Check Match</strong> to confirm the count, then press <strong>Freeze Live Match</strong>. <strong>Scan preview · 5/5 fr</strong> describes the measured correction. Only freezing commits it to that target. Live playback otherwise continues with the frames the host supplies.</p>
+<p>If only one frame is usable, move away from the edit, wait for the viewer and scan again. Choose <strong>Single frame</strong> to capture or freeze from one frame. Use moving footage to judge stability.</p></details>
+<details><summary>How do I protect skin tones?</summary>
+<p>Choose <strong>Exposure + balance</strong> or <strong>Balance only</strong>. Compare <strong>Skin protection</strong> at zero and a moderate setting on the same frame, checking skin, lips, warm backgrounds and highlights. After locking a shot, use <strong>Check Match</strong> to see how much of the current frame qualifies as you move through it. The correction remains locked. This control uses the source color and brightness. It does not identify faces or people. With <strong>Exposure only</strong> there is no color correction to limit.</p></details>
+<details><summary>How do I review matches and compare models?</summary>
+<p>After the pass, click <strong>Next unvisited</strong> to skip shots you’ve already seen. Repeated visits count once. A blocked jump stays unvisited. The list records the original copies. Check each node for its current Live or Locked status. Use <strong>Previous Live</strong> and <strong>Next Live</strong> to cycle through matched shots. Double-click any Live row to jump to its sample. The panel moves only the playhead. If a version changed or another shot hides the target, read the hint and continue to the next shot. Use <strong>Freeze Live Match</strong> yourself to lock a correction.</p>
+<p>To compare synthetic Bradford casts, start with the default CAT16 capture. Restore versions, re-enable the hero, choose <strong>03 Review → Capture model → Bradford</strong>, and capture a new reference for a second pass.</p></details>
+<details><summary>How do I select specific shots?</summary>
+<p>Open <strong>Choose by #</strong>. Enter numbers from the current list, such as <strong>1, 4-8</strong>. Click <strong>Select only</strong> to keep just those eligible shots. Enter more numbers and click <strong>Include</strong> to add them. Apply or clear the field before adding shots or matching.</p>
+<p>Adding shots again refreshes the list, preserves exclusions and avoids duplicates. Returning shots stay excluded. After <strong>Select only</strong> or <strong>Exclude all</strong>, new shots also stay excluded until you include them. Use <strong>Include all</strong> to select all eligible rows and resume normal additions. The # column can change when the list expands. Check the names and selected count before matching.</p></details>
+<details><summary>Can I balance the whole timeline?</summary><p>Yes. Choose <strong>Exposure + balance</strong> on the hero before capture. Click <strong>Add Hero Shot</strong>, tick <strong>Whole timeline</strong> and press <strong>Add Shots</strong>. Check the numbered rows, confirm Live and click Match. All eligible groups and video tracks can contribute. For mixed lighting, choose a hero for each lighting setup.</p></details>
+<details><summary>Why does the sample move?</summary>
+<p>HeroMatch normally visits a shot’s midpoint. When an enabled clip on a higher track covers it, <strong>Visible sample</strong> marks a nearby clear frame. The search favors room for up to two clear neighbors on each side. In the station example, Platform moves four frames earlier. Sign detail is <strong>Fully covered</strong>, so it stays protected with no sample.</p>
+<p>The overlap check is conservative. Even a transparent title or graphic can count as coverage. If coverage changes after preview, HeroMatch skips the affected shot. Use <strong>Add Shots</strong> to check the list again.</p>
+<p><strong>Sample</strong> is the frame used for matching and review. Live still adapts on every frame. Use <strong>Freeze Live Match</strong> to hold a fixed correction.</p></details>
+<details><summary>Why is a shot protected or missing?</summary><p>Check existing grades, track locks, overlapping shots and group membership. The panel requires local grades, one node stack layer and one connected node per shot. A Live row confirms that a node was copied. Review the result on scopes.</p><p>If a shot says <strong>Check versions</strong>, verify that its active local grade appears once in the version list. When the list changes after Add Shots, check <strong>Details</strong>. Excluded shots marked <strong>Clip changed</strong>, <strong>Now eligible</strong> or <strong>Sample moved</strong> need your review. Double-click to include a shot again.</p></details>
+<details><summary>How do I undo a pass?</summary><p>Use <strong>Restore versions</strong> while the panel is open. You can press <strong>Stop</strong> during recovery. Press <strong>Restore versions</strong> again to finish the remaining shots. Confirm the final count before closing. For earlier changes, choose <strong>Restore last pass</strong>, review the list and restore again. The Live versions stay available. After closing, select each clip’s original local version in Resolve. Re-enable the bypassed hero before another capture.</p></details>
+<details><summary>What if I see no sample or no panel?</summary><p>Drop HeroMatch onto the connected Clip node. Enable the node, wait for a lit frame and move one frame if needed. If the panel stays closed and the node shows Live, choose <strong>Workspace → Scripts → HeroMatch Live</strong>. If the list needs a reset, use <strong>Refresh</strong> with the hero selected. Press Add Shots to build the list again.</p></details>
+</aside>
+<footer><span class="label">HeroMatch &nbsp; / &nbsp; 0.7.0</span><span class="small scope">Offline practice · Changes stay in this page</span></footer>
+</main>
+<script>
+const by=id=>document.getElementById(id);
+const samples=[
+ ['0%','Full frame','A good starting point when both shots have similar framing. The window can affect the estimate.'],
+ ['25%','Half width and height','Keep the centered subject while reducing the influence of the bright window.'],
+ ['37.5%','Quarter width and height','Use for a small centered patch. Check for movement and clipped areas first.'],
+ ['0 66.6667% 0 0','Left third','Use when the matching subject is at frame left. Here it mostly measures the wall.'],
+ ['0 0 0 66.6667%','Right third','Use when your reference detail is at frame right. Here the bright window dominates.']
+];
+for(const link of document.querySelectorAll('nav a')){
+ link.onclick=()=>{const panel=by(link.hash.slice(1));if(panel.tagName==='DETAILS')panel.open=true}
+}
+function areaChange(){
+ const [rect,label,help]=samples[by('area').selectedIndex];
+ by('roi').style.inset=rect;by('sampleLabel').textContent=label;by('advice').textContent=help;
+}
+by('area').onchange=()=>{areaChange();frameRequest()};areaChange();
+
+// The exercise illustrates a host returning the same buffer for all neighbors.
+// The practice scan is instant and assumes every in-range neighbor is usable.
+let scanStage,scanStart,scanUsed,scanRequested,scanTimer;
+function remaining(){
+ clearTimeout(scanTimer);
+ const visible=scanStart!=null&&scanStage!=='locked';
+ by('scanTime').hidden=!visible;
+ if(!visible)return;
+ const seconds=Math.ceil((60000-(Date.now()-scanStart))/1000);
+ if(seconds<=0){scanAction('expire');return}
+ by('scanTime').textContent=seconds+' s left on this frame';
+ scanTimer=setTimeout(remaining,1000);
+}
+function scanAction(stage){
+ const active=scanRequested>1,hero=by('sampleRole').selectedIndex===1;
+ const blocked=active&&by('allFrames').checked&&scanUsed<scanRequested;
+ by('allFrames').disabled=!active;
+ if(stage!=='live'&&(!active||scanStage==='locked'&&stage!=='refresh'))return;
+ const expired=scanStart!==null&&Date.now()-scanStart>=60000;
+ if(stage==='scan'){
+   scanStart=Date.now();scanStage='scan';
+ }else if(stage==='live'||(expired&&scanStage!=='locked')){
+   scanStart=null;scanStage='live';
+ }else if(stage==='check'){
+   scanStage=scanStart===null?'live':'checked';
+ }else if(stage==='lock'&&scanStage==='checked'&&!hero&&!blocked){
+   scanStage='locked';
+ }
+ const count=scanUsed+'/'+scanRequested+' fr';
+ const ev=by('mode').selectedIndex===2?0:.84*Number(by('strength').value)*Number(by('exposure').value);
+ const gain=(ev>=.005?'+':'')+ev.toFixed(2);
+ remaining();
+ by('scanDemo').hidden=!active;
+ by('demoScan').disabled=by('demoCheck').disabled=scanStage==='locked';
+ by('demoLock').hidden=hero;
+ by('demoLock').disabled=hero||blocked||scanStage!=='checked';
+ by('demoScan').className=scanStage==='live'?'primary':'';
+ by('demoCheck').className=scanStage==='scan'?'primary':'';
+ by('demoLock').className=!by('demoLock').disabled?'primary':'';
+ const needAll=' | Need all. Move inside shot and rescan.';
+ const role=hero?'Hero pending':'Live';
+ by('scanReadout').textContent={
+   live:(expired&&stage!=='live'?'Expired · ':'')+role+' | 1/'+scanRequested+' fr'+(active&&by('allFrames').checked?needAll:''),
+   scan:'Playhead returned · Check Match',
+   checked:blocked?role+' | '+count+needAll:hero?'Hero ready | '+count+' | Add Hero Shot':'Scan preview | '+gain+' EV | '+count+' | Freeze to apply',
+   locked:'Locked | '+gain+' stops | '+count
+ }[scanStage];
+}
+by('demoScan').onclick=()=>scanAction('scan');
+by('demoCheck').onclick=()=>scanAction('check');
+by('demoLock').onclick=()=>scanAction('lock');
+by('resetScan').onclick=()=>scanAction('live');
+function frameRequest(){
+ const radius=by('frames').selectedIndex,edge=by('edge').selectedIndex;
+ const requested=2*radius+1,used=[];
+ by('frameStrip').innerHTML=[-2,-1,0,1,2].map(d=>{
+   const outside=edge===1&&d<0||edge===2&&d>0;
+   const asked=!outside&&Math.abs(d)<=radius;
+   if(asked)used.push(d);
+   const kind=outside?'outside':d===0?'here':asked?'asked':'idle';
+   return '<span class="'+kind+'">'+(d===0?'Now':(d>0?'+':'−')+Math.abs(d))+'</span>';
+ }).join('');
+ by('sampleRange').textContent=used.length+' of '+requested+' within this clip';
+ scanRequested=requested;scanUsed=used.length;scanAction('live');
+}
+by('sampleRole').onchange=by('frames').onchange=by('edge').onchange=frameRequest;
+by('allFrames').onchange=()=>scanAction('refresh');
+frameRequest();
+
+
+// Demonstration values only. No host connection, image data or output transform.
+function showMix(){
+ const mode=by('mode').selectedIndex;
+ const value=name=>Number(by(name).value);
+ for(const name of ['strength','exposure','balance','skin']){
+   const off=(mode===1&&(name==='balance'||name==='skin'))||(mode===2&&name==='exposure');
+   by(name).disabled=off;
+   by(name+'Row').className='slider'+(off?' off':'');
+   by(name+'Value').textContent=value(name).toFixed(2);
+ }
+ if(scanStage==='checked'||scanStage==='locked')scanAction('refresh');
+ const ev=mode===2?0:.85*value('strength')*value('exposure');
+ const color=mode===1?0:value('strength')*value('balance');
+ const spread=.21*color;
+ // At key strengths one and zero, show the remaining chromatic mix.
+ for(const [area,amount] of [['warm',color*(1-value('skin'))],['other',color]]){
+   const pct=Math.round(100*amount)+'%';
+   by(area+'Mix').textContent=pct;
+   by(area+'Bar').style.width=pct;
+ }
+ by('ev').textContent=(ev>=.005?'+':'')+ev.toFixed(2)+' EV';
+ by('spread').textContent=spread.toFixed(2)+' stops';
+ by('modeNote').textContent=[
+  'Scale the shared exposure adjustment and relative channel gains together.',
+  'Keep the exposure shift and remove the color correction.',
+  'Keep the color correction and remove the shared exposure shift.'
+ ][mode];
+}
+for(const name of ['strength','exposure','balance']){
+ by(name).value='1';
+ by(name).oninput=showMix;
+}
+by('skin').value='0';by('skin').oninput=showMix;
+by('mode').onchange=showMix;showMix();
+
+function updateModel(){
+ by('captureHint').textContent=by('captureModel').selectedIndex?
+ 'Bradford is an option for a known Bradford-type cast.':'Start with CAT16, the default for general matching.';
+}
+by('captureModel').onchange=updateModel;updateModel();
+
+const patterns=[
+ ['SDR black level','48   /   64   /   80   /   940','Read left to right from below black through nominal black and just above black to white. The thin bars repeat around black. The bottom five grays anchor the match.','ITU-R BT.814-4 · Annex 2, Table 2'],
+ ['HLG black level','48   /   64   /   80   /   399','Compare with SDR. HLG puts the above-black patch much closer to zero in linear light. The rightmost patch uses a different input level.','ITU-R BT.814-4 · Annex 2, Table 3'],
+ ['Near-black steps','32   /   48   /   56   /   64   /   72   /   80   /   96','Check whether the steps around nominal black 64 remain distinct. A crop of the darkest chips alone may have too few usable samples.','EBU Tech 3373 · §1.6, Table 10'],
+ ['Exposure wedge','−8 to +8 EV around 0.18 gray','The 17 columns increase by one stop each. The lower strip tests the ACEScct transition at 0.0078125 in linear light, plus negative, zero, gray and white values.','HeroMatch · Academy ACEScct transfer function'],
+ ['Hue and highlight','12 hues × 7 exposures, plus a neutral strip','Each row adds two stops. Watch the brightest rows for hue shifts. The bottom bar is a constant 0.18 gray. A strong cast can leave a small residual.','HeroMatch · Scene-linear AP1 triplets']
+];
+function diagram(k){
+ // Deliberately space the dark chips apart so their geometry is legible on ordinary displays.
+ let svg='<svg viewBox="0 0 800 450" role="img" aria-label="Illustration of '+patterns[k][0]+'">';
+ const rect=(x,y,w,h,fill)=>{svg+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" shape-rendering="crispEdges"/>'};
+ const text=(x,y,s,light)=>{svg+='<text x="'+x+'" y="'+y+'" text-anchor="middle" font-family="ui-monospace,monospace" font-size="23" fill="'+(light?'#efede8':'#19191b')+'">'+s+'</text>'};
+ function row(y,h,values,labels){
+   const width=800/values.length;
+   values.forEach((v,i)=>{
+    rect(width*i,y,width,h,'rgb('+[v,v,v].join(',')+')');
+    if(labels&&labels[i]!=null)text(width*(i+.5),y+h*.5+9,labels[i],v<122);
+   });
+ }
+ if(k<3){
+   const codes=k===0?[48,64,80,940]:k===1?[48,64,80,399]:[32,48,56,64,72,80,96];
+   const shade=k===0?[8,25,50,243]:k===1?[8,25,37,148]:[5,13,22,33,45,59,75];
+   row(0,281.25,shade,codes);
+   row(281.25,56.25,Array.from({length:48},(_,i)=>[8,25,k?37:50,25][i%4]));
+   row(337.5,112.5,[57,89,127,173,220]);
+ }else if(k===3){
+   row(0,360,Array.from({length:17},(_,i)=>7+15*i),Array.from({length:17},(_,i)=>i%4?null:(i>8?'+':'')+(i-8)));
+   row(360,90,[8,22,37,43,49,128,242],['<0','0','−','Toe','+','0.18','1'].map(x=>x.replace('<','&lt;')));
+ }else{
+   for(let r=0;r<7;r++)for(let c=0;c<12;c++)
+    rect(800*c/12,r*56.25,800/12,56.25,'hsl('+c*30+',64%,'+(11+r*12)+'%)');
+   row(393.75,56.25,[128],['0.18']);
+ }
+ return svg+'</svg>';
+}
+function chart(){
+ const k=by('pattern').selectedIndex;
+ by('plate').innerHTML=diagram(k);
+ by('patternNumber').textContent='Illustration 0'+(k+1)+'   /   05';
+ ['patternName','levels','purpose','source'].forEach((name,i)=>by(name).textContent=patterns[k][i]);
+}
+function moveChart(d){by('pattern').selectedIndex=(by('pattern').selectedIndex+d+patterns.length)%patterns.length;chart()}
+by('prev').onclick=()=>moveChart(-1);
+by('next').onclick=()=>moveChart(1);
+by('pattern').onchange=chart;chart();
+
+// The demo uses track + midpoint as a fixed identity, independent of the
+// sample used for review. The optional fifth field is a visible alternative.
+// Platform has V2 coverage starting at :11, so :08 leaves two clear neighbors.
+const scenes=[
+ {hero:'Station wide',scope:'Group · Station at dusk',shots:[
+  ['Arrival','V1','01:00:02:11'],['Ticket desk','V1','01:00:08:03','Existing grade'],
+  ['Platform','V1','01:00:14:12',null,'01:00:14:08'],['Sign detail','V2','01:00:18:21','Fully covered'],['Departure','V1','01:00:25:11'],['Steps','V1','01:01:01:07']]},
+ {hero:'Hero',scope:'Group · HM Test A',extra:[['Cool','V1','01:00:17:11'],['Steps','V1','01:01:01:07']],shots:[
+  ['Warm −0.85','V1','01:00:02:11'],['Bright +1.15','V1','01:00:12:11']]},
+ {hero:'Cab interior',scope:'Ungrouped · V1 only',extra:[['Steps','V1','01:01:01:07','Remote grade']],shots:[
+  ['Dashboard','V1','01:00:05:03'],['Driver','V1','01:00:10:15'],['Mirror','V1','01:00:14:01'],['Windscreen','V1','01:00:23:21']]}
+];
+const otherShots=[
+ ['Street wide','V2','01:00:00:16'],['Traffic','V1','01:00:29:15'],['Pavement','V2','01:00:34:17'],
+ ['Doorway','V1','01:00:37:02'],['Shoes','V2','01:00:42:01'],['Crossing','V1','01:00:46:09'],
+ ['Skyline','V1','01:00:51:03'],['Arcade','V2','01:00:56:22'],
+ ['End title','V3','01:01:07:09','Multiple nodes']
+];
+let rows,phase,timer,index,targets,cursor,whole,onlyMode,known;
+const currentScene=()=>scenes[by('scene').selectedIndex];
+const liveList=()=>rows.filter(r=>r.state==='Live');
+function message(text,bad=false){by('message').textContent=text;by('message').className=bad?'error':''}
+function reset(){
+ if(phase==='busy'||phase==='restoring')return;
+ clearTimeout(timer);phase='start';index=0;targets=[];rows=[];cursor=-1;whole=false;onlyMode=false;known=new Set();
+ by('hero').textContent=currentScene().hero;
+ by('whole').checked=by('live').checked=false;
+ by('numbers').value='';by('pickRows').open=false;
+ message('Choose this paused frame as your reference.');draw()
+}
+by('addHero').onclick=()=>{
+ if(phase!=='start')return;
+ phase='pinned';
+ message('0 shots queued. Add this scope or choose Whole timeline first.');draw()
+};
+by('whole').onchange=()=>{
+ if(whole)return;
+ message(by('whole').checked?'Click Add Shots to include other groups and video tracks.':'Click Add Shots to read the hero’s scope.')
+};
+const selectedRows=()=>rows.filter(r=>r.state==='Ready').length;
+function draftPending(){
+ if(!by('numbers').value.trim())return false;
+ by('pickRows').open=true;by('numbers').focus();
+ message('Choose Select only or Include, or clear the shot numbers first. The list is unchanged.',true);
+ return true
+}
+function fillQueue(shots){
+ // Sample identities come from the demo timeline, never the visible row number.
+ // Only carry a previous selection if its shot stayed in the eligible list.
+ const existing=new Map(rows.map(r=>[r.track+r.tc,r]));
+ const next=new Map();
+ let added=0,excluded=0;
+ for(const [name,track,tc,why,alternative] of shots){
+   const sample=why==='Fully covered'?null:alternative||tc;
+   const key=track+tc;
+   if(next.has(key))continue;
+   const prior=existing.get(key);
+   if(prior&&prior.name===name&&prior.why===why&&prior.sample===sample){next.set(key,prior);continue}
+   const hold=onlyMode||known.has(key)||!!prior;
+   const state=why?'Protected':hold?'Excluded':'Ready';
+   if(state==='Excluded')excluded++;
+   if(state==='Ready')added++;
+   const reason=state!=='Excluded'?'':prior?(prior.why?'Now eligible':prior.name!==name?'Clip changed':'Sample moved'):known.has(key)?'Shot returned':'Outside subset';
+   next.set(key,{name,track,tc,sample,why,state,reason,visited:false})
+ }
+ for(const key of next.keys())known.add(key);
+ rows=[...next.values()].sort((a,b)=>a.tc.localeCompare(b.tc));
+ phase='ready';by('whole').checked=whole;by('live').checked=false;by('numbers').value='';
+ by('numbers').placeholder=rows.length>=8?'1, 4-8':rows.length>=4?'1, 3-4':'1';
+ const update=added+' newly selected · '+excluded+' new exclusions · '+selectedRows()+' selected now. ';
+ message(update+(excluded?'Use Choose by # → Include to add shots.':'Review the list and confirm Live.'));draw()
+}
+by('addShots').onclick=()=>{
+ if(phase!=='pinned'&&phase!=='ready')return;
+ by('live').checked=false;
+ if(draftPending())return;
+ whole=whole||by('whole').checked;
+ const scene=currentScene();
+ fillQueue(whole?scene.shots.concat(otherShots,scene.extra||[]):scene.shots)
+};
+function choose(r,include){
+ r.reason='';r.state=include?'Ready':'Excluded'
+}
+function toggle(i){
+ const r=rows[i];if(phase!=='ready'||!r||r.why)return;
+ choose(r,r.state!=='Ready');message('Review the selected count before matching.');draw()
+}
+function applyNumbers(replace){
+ if(phase!=='ready')return;
+ const keep=new Set(),protectedRows=new Set();
+ for(const part of by('numbers').value.split(',')){
+   const m=part.match(/^\s*(\d+)(?:\s*-\s*(\d+))?\s*$/);
+   const a=m&&Number(m[1]),b=m&&Number(m[2]||m[1]);
+   if(!m||a<1||a>b||b>rows.length){
+     message('Use numbers from the # column. The selection is unchanged.',true);return
+   }
+   for(let k=a-1;k<b;k++)(rows[k].why?protectedRows:keep).add(k)
+ }
+ if(!keep.size){message('Those rows are protected. The selection is unchanged.',true);return}
+ if(replace)onlyMode=true;
+ let added=0;
+ rows.forEach((r,i)=>{
+   if(r.why)return;
+   if(keep.has(i)){
+     if(r.state!=='Ready')added++;
+     choose(r,true)
+   }else if(replace)choose(r,false)
+ });
+ by('numbers').value='';
+ by('live').checked=false;
+ const change=replace?'Selection replaced. ':added?added+' added. ':'Already selected. ';
+ message(change+selectedRows()+' selected now.'+(protectedRows.size?' Skipped '+protectedRows.size+' protected.':''));
+ draw()
+}
+by('choose').onclick=event=>{
+ if(by('pickRows').open&&draftPending())event.preventDefault()
+};
+by('only').onclick=()=>applyNumbers(true);
+by('include').onclick=()=>applyNumbers(false);
+function canReview(){return phase==='done'||phase==='stopped'||phase==='pausedRestore'}
+function jump(i){
+ if(!canReview()||!rows[i]||rows[i].state!=='Live')return;
+ cursor=i;rows[i].visited=true;draw();
+ if(by('shots').querySelector){
+   const row=by('shots').querySelector('[data-row="'+cursor+'"]');
+   if(row&&row.scrollIntoView)row.scrollIntoView({block:'nearest'})
+ }
+}
+function review(direction,unseen=false){
+ if(!canReview())return;
+ if(unseen&&phase==='pausedRestore')return;
+ const list=liveList(),n=list.length;
+ const at=list.indexOf(rows[cursor]);
+ for(let offset=1;offset<=n;offset++){
+   const next=list[((at<0&&direction<0?0:at)+direction*offset+n)%n];
+   if(!unseen||!next.visited){jump(rows.indexOf(next));return}
+ }
+}
+function draw(){
+ const restoring=phase==='restoring',ready=phase==='ready',busy=phase==='busy'||restoring,start=phase==='start',pinned=phase==='pinned';
+ const count=s=>rows.filter(r=>r.state===s).length,n=count('Ready');
+ const list=liveList(),reviewing=canReview()&&list.length>0,remaining=list.filter(r=>!r.visited).length;
+ by('stage').textContent=start?'01 · Hero':pinned?'02 · Shots':ready?'03 · Match':restoring?'Restoring':busy?'Matching':phase==='pausedRestore'?'Stopped':reviewing?'Review':phase==='restored'?'Restored':'Stopped';
+ by('addHero').hidden=!start;
+ by('heroState').textContent=phase==='busy'||ready||pinned?'Live':'';
+ by('scopeChoice').hidden=!(ready||pinned);
+ by('scope').textContent=whole?'Whole timeline':currentScene().scope;
+ by('whole').disabled=whole;
+ by('addShots').className=pinned?'primary':'';
+ by('tools').hidden=by('shotTable').hidden=!rows.length;
+ by('pickRows').hidden=!ready;
+ by('reviewControls').hidden=by('reviewBar').hidden=by('position').hidden=!reviewing;
+ by('unvisited').disabled=remaining===0||phase==='pausedRestore';
+ by('position').textContent=!reviewing?'':cursor<0?'Choose a Live shot':'Last visit   '+
+     (list.indexOf(rows[cursor])+1)+' of '+list.length+'  ·  '+rows[cursor].name+'  ·  '+rows[cursor].track+'  ·  '+rows[cursor].sample;
+ by('shots').innerHTML=rows.map((r,i)=>{
+   const live=reviewing&&r.state==='Live';
+   const action=ready&&!r.why?'<button data-shot="'+i+'">'+(r.state==='Ready'?'Exclude':'Include')+'</button>':
+     live?'<button data-jump="'+i+'" aria-label="Jump to '+r.name+'">Jump</button>':'';
+   const shifted=r.sample&&r.sample!==r.tc;
+   const hint=shifted?'A higher clip covers the midpoint at '+r.tc+'. Visit '+r.sample+' instead.':
+     !r.sample?'No clear frame under the higher clip.':'';
+   const title=hint?' title="'+hint+'"':'';
+   const details=r.why||r.reason||({Ready:shifted?'Visible sample':'New version',Excluded:'Your choice',Live:r.visited?'Visited':'To review',Restored:'Original version',Matching:'Sampling…'}[r.state]||'—');
+   return '<tr data-row="'+i+'" data-live="'+live+'" aria-current="'+(cursor===i)+'"><td class="mono">'+String(i+1).padStart(3,'0')+
+    '</td><td>'+r.name+'</td><td>'+r.track+'</td><td'+title+'>'+(r.sample||'—')+'</td><td><span class="status" data-kind="'+r.state+'">'+r.state+
+    '</span>'+(r.why||shifted?'<span class="mobile">'+(r.why||'Visible sample · '+r.sample)+'</span>':'')+'</td><td'+title+'>'+details+'</td><td>'+action+'</td></tr>';
+ }).join('');
+ by('count').textContent=restoring||phase==='pausedRestore'?count('Restored')+' restored   /   '+list.length+' to review':ready?n+' selected   /   '+count('Excluded')+' excluded   /   '+count('Protected')+' protected':busy?index+' of '+targets.length+'   ·   Matching '+targets[index].name:phase==='restored'?count('Restored')+' restored':(phase==='stopped'?'Stopped':'Complete')+'   ·   '+count('Live')+' Live   /   '+(rows.length-count('Live'))+' unchanged'+(reviewing?'   ·   '+(remaining?remaining+' unvisited':'All visited'):'');
+ by('progress').style.width=(targets.length?100*index/targets.length:0)+'%';
+ by('actions').hidden=!(ready||busy||reviewing);
+ by('run').hidden=!ready;by('run').disabled=!n;by('run').textContent='Match '+n+(n===1?' shot':' shots');
+ by('all').hidden=!ready;by('all').textContent=n?'Exclude all':'Include all';
+ by('confirm').hidden=!ready||!n;by('stop').hidden=!busy;by('restore').hidden=!reviewing;
+ by('scene').disabled=by('reset').disabled=busy;
+}
+function done(stopped){
+ clearTimeout(timer);
+ phase=stopped?'stopped':'done';targets.forEach(r=>{if(r.state!=='Live')r.state='Not run'});
+ message(index?'Use Next unvisited to check each new version. Restore versions returns to the originals.':'No versions changed. Reset the demo to try again.');draw()
+}
+function step(){
+ if(index===targets.length){done(false);return}
+ targets[index].state='Matching';draw();
+ timer=setTimeout(()=>{if(phase!=='busy')return;targets[index].state='Live';index++;step()},650)
+}
+by('prevLive').onclick=()=>review(-1);
+by('nextLive').onclick=()=>review(1);
+by('unvisited').onclick=()=>review(1,true);
+by('shots').onclick=e=>{
+ const action=e.target.dataset;
+ if(action.shot!==undefined)toggle(Number(action.shot));
+ if(action.jump!==undefined){
+    jump(Number(action.jump));
+    if(e.detail===0&&by('shots').querySelector){
+      const button=by('shots').querySelector('[data-jump="'+cursor+'"]');
+      if(button)button.focus();
+    }
+ }
+};
+by('shots').ondblclick=e=>{
+ const row=e.target.closest('tr[data-row]');
+ if(!row||e.target.closest('button'))return;
+ const i=Number(row.dataset.row);
+ if(phase==='ready')toggle(i);else jump(i)
+};
+by('all').onclick=()=>{
+ if(phase!=='ready')return;
+ const exclude=rows.some(r=>r.state==='Ready');onlyMode=exclude;
+ rows.forEach(r=>{if(!r.why)choose(r,!exclude)});
+ message(exclude?'All eligible shots excluded.':'All eligible shots in this list selected.');draw()
+};
+by('run').onclick=()=>{
+ if(phase!=='ready'||!rows.some(r=>r.state==='Ready'))return;
+ if(draftPending())return;
+ if(!by('live').checked){message('If the hero’s Status reads Live, tick the box to confirm.',true);by('live').focus();return}
+ if(by('whole').checked&&!whole){message('Click Add Shots first or clear Whole timeline.',true);return}
+ targets=rows.filter(r=>r.state==='Ready');phase='busy';message('Creating one new local version per selected shot…');step()
+};
+function restoreStep(){
+ if(phase!=='restoring')return;
+ const r=targets[index++];r.state='Restored';r.visited=false;
+ if(index===targets.length){
+   phase='restored';message('Original versions are active. The new versions are still available.')
+ }else timer=setTimeout(restoreStep,230);
+ draw()
+}
+by('stop').onclick=()=>{
+ if(phase==='busy')done(true);
+ else if(phase==='restoring'){
+   clearTimeout(timer);phase='pausedRestore';
+   message('Stopped. Click Restore versions to continue.');draw()
+ }
+};
+by('restore').onclick=()=>{
+ if(!canReview()||!liveList().length)return;
+ targets=liveList();index=0;phase='restoring';cursor=-1;
+ message('Restoring original versions. Stop to continue later.');restoreStep()
+};
+by('reset').onclick=by('scene').onchange=reset;
+reset()
+</script>
+</body></html>
+

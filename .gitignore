@@ -1,0 +1,17 @@
+/build/
+/dist/
+.DS_Store
+*.dSYM
+__pycache__/
+*.pyc
+*.drp
+*.drt
+*.f32
+*.exr
+*.mov
+*.mp4
+.env
+.env.*
+*.pem
+*.p12
+*.mobileprovision

@@ -68,6 +68,29 @@ int main(){
         publish(std::nullopt); // Isolate this scenario from startup checks below.
         std::cout<<"PASS model persistence, stale readout, recall and separate target locks\n";
     }
+    {
+        Node hero,live,locked,fresh;
+        hero.draw(.18);hero.click("groupLive");
+        live.click("live");locked.draw(.36);locked.click("match");
+        const auto liveGrade=live.table(),lockGrade=locked.table();
+        assert(liveGrade.rfind("A5 ",0)==0 && lockGrade.rfind("F3 ",0)==0);
+        hero.click("clear");
+        assert(hero.table().empty() && hero.values["status"].s=="Ready | Add Hero Shot");
+        fresh.draw(.36);
+        for(auto action:{"live","match"}){
+            fresh.click(action);
+            assert(fresh.table().empty() && fresh.values["status"].s=="Unchanged | Capture a hero first.");
+        }
+        hero.click("groupLive"); // No fresh render since Clear.
+        assert(hero.table().empty());
+        live.draw(.09);live.expect(.18);locked.draw(.18);locked.expect(.09);
+        assert(live.table()==liveGrade && locked.table()==lockGrade);
+        live.click("recall");fresh.click("live");assert(fresh.table()==liveGrade);
+        hero.draw(.12);hero.click("groupLive");fresh.click("live");fresh.draw(.24);fresh.expect(.12);
+        live.click("clear");fresh.draw(.24);fresh.expect(.12);
+        assert(!session && live.table().empty());
+        std::cout<<"PASS clear forgets session and readings, preserves other grades, supports recall and recapture\n";
+    }
     std::string hero,locked;
     {
         Node h,t,l;

@@ -166,8 +166,8 @@ footer{display:flex;justify-content:space-between;align-items:center;margin-top:
 #nodeChoice select{min-width:0;max-width:100%;padding-right:16px}
 #scene,#nodeChoice .slim,#launch .ref,#feedback>*{min-width:0;max-width:100%}
 #nodeNote{color:var(--soft);font-size:14px}
-#fixedHelp{padding:10px 0}
-#fixedHelp summary{font-size:14px;color:var(--soft)}
+#fixedHelp,#recoveryHelp,#setupHelp{padding:10px 0}
+#fixedHelp summary,#recoveryHelp summary,#setupHelp summary{font-size:14px;color:var(--soft)}
 #practicePanel button{white-space:normal}
 #heroState{font-weight:550;font-size:13px;margin-left:8px}
 #count{flex:1 1 16em}
@@ -198,21 +198,34 @@ details.chapter .lede{margin-top:12px}
 <nav aria-label="Guide sections"><a href="#practice">Quick start</a><a href="#controls">OFX controls</a><a href="#lab">Charts</a><a href="#help">Help</a></nav>
 </header>
 <div class="label accent">0.8.0 &nbsp; / &nbsp; Color page &nbsp; / &nbsp; ACEScct</div>
-<h1 id="practice">One hero, as many shots as you need</h1>
-<p class="lede">In ACEScct, open <strong>Color → Clip → Effects → Settings</strong>.</p>
+<h1 id="practice">Match on node 01 Bal</h1>
+<p class="lede">Use a duplicate project. Feed the effect ACEScct / AP1. Open <strong>Color → Clip → Effects → Settings</strong>.</p>
 <div class="steps" id="steps">
-<section><h3><span>01</span>Add Hero Shot</h3><p>Put HeroMatch on a dedicated Clip node. Pause on your reference and click <strong>Add Hero Shot</strong>.</p></section>
-<section><h3><span>02</span>Add Shots</h3><p>Choose the target node. Click <strong>Add Shots</strong> for the group or tick <strong>Whole timeline</strong> first.</p></section>
-<section><h3><span>03</span>Match</h3><p>Check the count, confirm the hero shows Live and press <strong>Match</strong>. Each target gets a local version.</p></section>
+<section><h3><span>01</span>Add Hero Shot</h3><p>Put HeroMatch alone on <strong>01 Bal</strong> on every clip. Pause inside the hero shot. Click <strong>Add Hero Shot</strong>.</p></section>
+<section><h3><span>02</span>Add Shots</h3><p>Choose <strong>Target node → 01 Bal</strong>. Click <strong>Add Shots</strong> for the group or tick <strong>Whole timeline</strong> first.</p></section>
+<section><h3><span>03</span>Match</h3><p>Check the count, confirm <strong>Hero Status shows Live</strong> and click <strong>Match</strong>. Keep Resolve in front.</p></section>
 </div>
 <details id="fixedHelp">
-<summary>Using a fixed node tree?</summary>
-<p>In your template, put <strong>HeroMatch alone</strong> on the same numbered Clip node of the hero and each target. Use an enabled, local, non-shared node. Leave the other nodes in place.</p>
-<p>Choose the number under <strong>Target node</strong>, then click <strong>Add Shots</strong>. Fixed mode preserves the other nodes. Missing, empty, mixed, bypassed or wrong slots are protected. It never inserts the effect into an empty slot.</p>
-<p>Use Resolve in English. Keep <strong>Color → Clip → Effects → Settings</strong> open and Resolve in front. macOS may request <strong>Automation</strong> access to System Events and <strong>Accessibility</strong> permission.</p>
+<summary>Choose a different node or use a single node</summary>
+<p><strong>Fixed tree.</strong> Use one Clip stack layer and local grades. Pick any enabled, non-shared node. Use the same position on every clip and keep other grades on separate nodes. Choose its number before adding shots. The effect must already be there. Empty, mixed or bypassed slots stay protected.</p>
+<p><strong>Single node.</strong> Start with one clean, enabled, unlabeled serial node per target. Apply HeroMatch to the hero only and select <strong>Single node</strong>. This mode copies the entire hero grade to a new local version on each target.</p>
+<p>After the pass, the hero node is bypassed. Use <strong>Next unvisited</strong> and <strong>Check Match</strong> on each target. Inspect the image and scopes. A Live bypass leaves the frame unchanged.</p>
+</details>
+<details id="recoveryHelp">
+<summary>Recover a hero, restore grades or remove HeroMatch</summary>
+<p><strong>Missing reference?</strong> Open <strong>Workspace → Scripts → HeroMatch Live</strong> on your hero if needed. Use <strong>Capture hero</strong> to sample the pinned hero again. Near a cut, check the sample position and frame count before matching.</p>
+<p><strong>Undo a pass.</strong> Click <strong>Restore versions</strong> before closing the panel. To repeat the match, re-enable the hero node and capture again.</p>
+<p><strong>Start over.</strong> Click <strong>Clear</strong> and check the shot count. Choose <strong>Reset matches</strong> to keep HeroMatch in your tree, or <strong>Remove HeroMatch</strong> to take it off. Both create new versions for the hero and included shots. Use <strong>Restore versions</strong> to undo before closing.</p>
+<p>After a reset, click <strong>Add Hero Shot</strong> again and choose the numbered node, even for a one-node tree. After removal, put HeroMatch back before another fixed pass. Keep HeroMatch off Group and Timeline graphs. Leave the playhead alone while the pass runs.</p>
+</details>
+<details id="setupHelp">
+<summary>Install on a test Mac and check permissions</summary>
+<p>Use Resolve Studio on macOS 13 or later. The universal package includes Apple Silicon and Intel code. A physical Intel Mac running Resolve is unverified. Ask your administrator to review the unsigned, unnotarized installer.</p>
+<p>Back up your project, quit Resolve and check for older copies. Install the kit’s PKG. Restart Resolve and check for <strong>HeroMatch</strong> under Effects and <strong>HeroMatch Live</strong> under Workspace → Scripts.</p>
+<p>Use Resolve in English. Fixed matching and effect removal use System Events. With facility approval, check <strong>System Settings → Privacy &amp; Security → Automation → DaVinci Resolve → System Events</strong> and <strong>Accessibility → DaVinci Resolve</strong>.</p>
 </details>
 <section id="practicePanel" class="panel" aria-labelledby="practiceTitle">
-<div class="pad row"><h3 id="practiceTitle">Try it here <span class="label" style="margin-left:6px">Offline demo</span></h3>
+<div class="pad row"><h3 id="practiceTitle">Practice selecting shots <span class="label" style="margin-left:6px">Offline demo</span></h3>
 <div class="slim"><label for="scene" class="scope">Example</label><select id="scene"><option>Station · Dusk</option><option>HM Test A</option><option>Ungrouped · V1</option><option>Fixed node · Office</option></select><button id="reset">Reset demo</button></div></div>
 <div class="pad row" id="launch"><div class="ref"><span class="label">Hero</span> <span id="hero">Station wide</span><span id="heroState" role="status"></span></div>
 <button class="primary" id="addHero">Add Hero Shot</button></div>
@@ -239,7 +252,7 @@ details.chapter .lede{margin-top:12px}
 <p class="small" style="margin-bottom:28px">This demo runs offline. Choose <strong>Fixed node · Office</strong> and click <strong>Add Hero Shot</strong> to try the node picker. For a 12-shot pass, use <strong>Station · Dusk → Whole timeline → Add Shots</strong>.</p>
 <details class="chapter" id="controls">
 <summary>Fine-tune the match <span>Frame sampling · Skin protection · Exposure and balance</span></summary>
-<p class="lede">Expand <strong>01 Sampling and freeze</strong> to scan more frames, or <strong>02 Correction</strong> for exposure, color balance and skin protection. Set these on the hero before adding it. The examples below run separately from the shot list.</p>
+<p class="lede">Expand <strong>01 Sampling and freeze</strong> to scan more frames, or <strong>02 Correction</strong> for exposure, color balance and skin protection. Fixed trees use each target’s own correction settings. The examples below run separately from the shot list.</p>
 <div class="box">
 <section class="panel pad">
 <h3><span>01</span>Sampling and freeze</h3>
@@ -293,7 +306,7 @@ details.chapter .lede{margin-top:12px}
 <section class="panel pad">
 <h3><span>04</span>Manual match</h3>
 <p>Expand <strong>04 Manual match</strong> and click <strong>Save reference only</strong> on the reference. On each target use <strong>Match Shot</strong> for one locked correction or <strong>Live Match</strong> to adapt each frame.</p>
-<p><strong>Recall Hero</strong> retrieves a reference from a saved hero or Live node. <strong>Clear This Match</strong> returns just the current node to bypass.</p>
+<p><strong>Recall Hero</strong> retrieves a reference from a saved hero or Live node. <strong>Clear This Match</strong> bypasses this effect and clears the shared reference. Recall a saved hero before matching another shot.</p>
 </section>
 </div>
 </details>
@@ -305,7 +318,7 @@ details.chapter .lede{margin-top:12px}
 </div>
 <div class="steps">
 <section><h3><span>01</span>Build both clips</h3><p>On each connected Clip node, apply <strong>HeroMatch Charts</strong>. Use the same <strong>Test chart</strong> and set <strong>Output</strong> to <strong>ACEScct / AP1</strong>. Add a serial node after it with <strong>HeroMatch</strong>.</p></section>
-<section><h3><span>02</span>Capture the reference</h3><p>On the first clip, set <strong>Shot</strong> to <strong>Hero</strong>. On its second node keep <strong>Full frame</strong>. Choose <strong>04 Manual match → Save reference only</strong>. Use manual matching here. The panel protects two-node graphs.</p></section>
+<section><h3><span>02</span>Capture the reference</h3><p>On the first clip, set <strong>Shot</strong> to <strong>Hero</strong>. On its second node keep <strong>Full frame</strong>. Choose <strong>04 Manual match → Save reference only</strong>. This exercise uses the manual controls.</p></section>
 <section><h3><span>03</span>Check a target</h3><p>On the second clip, set <strong>Shot</strong> to <strong>Bright +1.15 EV</strong>. On node 02 press <strong>Live Match</strong>, then <strong>Check Match</strong>. At full strength expect about −1.15 EV. Try Warm and Cool next.</p></section>
 </div>
 <div class="panel">
@@ -323,7 +336,7 @@ details.chapter .lede{margin-top:12px}
 <aside class="chapter" id="help">
 <div class="subhead"><h2>Help and practice</h2><a href="#top">Back to top ↑</a></div>
 <details open><summary>Practice with 12 shots</summary>
-<p>In the interactive example above, select Station · Dusk. Press <strong>Add Hero Shot</strong> and then <strong>Add Shots</strong>. Four targets belong to the first group. Check <strong>Whole timeline</strong> and press <strong>Add Shots</strong> again for 12. Confirm Live and try Match 12 shots. Use Next unvisited to check every copy. Then try Restore versions.</p>
+<p>For fixed nodes, select <strong>Fixed node · Office</strong> above. For a single node, select <strong>Station · Dusk</strong>. Press <strong>Add Hero Shot</strong> and then <strong>Add Shots</strong>. Four targets belong to the first group. Check <strong>Whole timeline</strong> and press <strong>Add Shots</strong> again for 12. Confirm Live and try Match 12 shots. Use Next unvisited to check every copy. Then try Restore versions.</p>
 <p>This example uses simulated controls. In Resolve, use a duplicate timeline with one reference clip and 12 clean targets. Confirm the ACES version in Project Settings. The output transform label alone cannot identify it.</p></details>
 <details><summary>Why does Check Match show Live 1/5?</summary>
 <p>Live can use several frames when the host supplies distinct neighboring frames. Some Resolve requests return the current picture repeatedly. <strong>Live 1/5</strong> means only one of the five requested frames contributed. Cuts, missing samples and large changes can also reduce the count.</p>
@@ -338,12 +351,12 @@ details.chapter .lede{margin-top:12px}
 <details><summary>How do I select specific shots?</summary>
 <p>Open <strong>Choose by #</strong>. Enter numbers from the current list, such as <strong>1, 4-8</strong>. Click <strong>Select only</strong> to keep just those eligible shots. Enter more numbers and click <strong>Include</strong> to add them. Apply or clear the field before adding shots or matching.</p>
 <p>Adding shots again refreshes the list, preserves exclusions and avoids duplicates. Returning shots stay excluded. After <strong>Select only</strong> or <strong>Exclude all</strong>, new shots also stay excluded until you include them. Use <strong>Include all</strong> to select all eligible rows and resume normal additions. The # column can change when the list expands. Check the names and selected count before matching.</p></details>
-<details><summary>Can I balance the whole timeline?</summary><p>Yes. Choose <strong>Exposure + balance</strong> on the hero before capture. Click <strong>Add Hero Shot</strong>, tick <strong>Whole timeline</strong> and press <strong>Add Shots</strong>. Check the numbered rows, confirm Live and click Match. All eligible groups and video tracks can contribute. For mixed lighting, choose a hero for each lighting setup.</p></details>
+<details><summary>Can I balance the whole timeline?</summary><p>Yes. Choose <strong>Exposure + balance</strong> on each fixed node, or on the hero for a single-node pass. Click <strong>Add Hero Shot</strong>, tick <strong>Whole timeline</strong> and press <strong>Add Shots</strong>. Check the numbered rows, confirm Live and click Match. All eligible groups and video tracks can contribute. For mixed lighting, choose a hero for each lighting setup.</p></details>
 <details><summary>Why does the sample move?</summary>
 <p>HeroMatch normally visits a shot’s midpoint. When an enabled clip on a higher track covers it, <strong>Visible sample</strong> marks a nearby clear frame. The search favors room for up to two clear neighbors on each side. In the station example, Platform moves four frames earlier. Sign detail is <strong>Fully covered</strong>, so it stays protected with no sample.</p>
 <p>The overlap check is conservative. Even a transparent title or graphic can count as coverage. If coverage changes after preview, HeroMatch skips the affected shot. Use <strong>Add Shots</strong> to check the list again.</p>
 <p><strong>Sample</strong> is the frame used for matching and review. Live still adapts on every frame. Use <strong>Freeze Live Match</strong> to hold a fixed correction.</p></details>
-<details><summary>Why is a shot protected or missing?</summary><p>Check existing grades, track locks, overlapping shots and group membership. The panel requires local grades, one node stack layer and one connected node per shot. Copied confirms that the node is present. Use Check Match. Live bypass means there is no correction on that frame.</p><p>If a shot says <strong>Check versions</strong>, verify that its active local grade appears once in the version list. When the list changes after Add Shots, check <strong>Details</strong>. Excluded shots marked <strong>Clip changed</strong>, <strong>Now eligible</strong> or <strong>Sample moved</strong> need your review. Double-click to include a shot again.</p></details>
+<details><summary>Why is a shot protected or missing?</summary><p>Check existing grades, track locks, overlapping shots and group membership. Use local grades and one node stack layer. In a fixed tree, check the chosen node number. In single-node mode, use one clean connected node per target. Copied confirms that the node is present. Use Check Match. Live bypass means there is no correction on that frame.</p><p>If a shot says <strong>Check versions</strong>, verify that its active local grade appears once in the version list. When the list changes after Add Shots, check <strong>Details</strong>. Excluded shots marked <strong>Clip changed</strong>, <strong>Now eligible</strong> or <strong>Sample moved</strong> need your review. Double-click to include a shot again.</p></details>
 <details><summary>How do I undo a pass?</summary><p>Use <strong>Restore versions</strong> while the panel is open. If you dismiss the panel with history pending, <strong>Keep open</strong> preserves it. <strong>Close panel</strong> discards the panel history. Resolve retains the local versions. You can press <strong>Stop</strong> during recovery. Press <strong>Restore versions</strong> again to finish the remaining shots. Confirm the final count before closing. For earlier changes, choose <strong>Restore last pass</strong>, review the list and restore again. The Live versions stay available. After closing, select each clip’s original local version in Resolve. Re-enable the bypassed hero before another capture.</p></details>
 <details><summary>What if I see no sample or no panel?</summary><p>Drop HeroMatch onto the connected Clip node. Enable the node, wait for a lit frame and move one frame if needed. If the panel stays closed and the node shows Live, choose <strong>Workspace → Scripts → HeroMatch Live</strong>. If the list needs a reset, use <strong>Refresh</strong> with the hero selected. Press Add Shots to build the list again.</p></details>
 </aside>

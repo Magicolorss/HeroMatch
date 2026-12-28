@@ -1,63 +1,50 @@
-# HeroMatch
+# HeroMatch 0.8.0
 
-**0.8.0 · Fixed node preview · Apple Silicon**
+Match exposure and white balance to a hero shot on the **Color** page of DaVinci Resolve Studio. Choose a node in your existing tree and review each target in its own local grade version. The native OFX and Lua panel run inside Resolve.
 
-Match exposure and color balance across a scene in DaVinci Resolve. Pick one shot as the visual reference, choose the other clips, and run the pass from the Color page. Each target gets its own HeroMatch OFX node in a new local grade version. You can trim, freeze or restore each shot independently.
+[Download the Mac kit](https://github.com/Magicolorss/HeroMatch/releases/download/v0.8.0/HeroMatch-0.8.0-macOS-universal.zip) · [Release and checksums](https://github.com/Magicolorss/HeroMatch/releases/tag/v0.8.0) · [Facility test and rollback](docs/Testing.md)
 
-HeroMatch uses a native CPU effect and a Lua panel inside Resolve. The effect expects **ACEScct / AP1** at its input. The panel works with individual clips on the Color page, without a companion app, a compound clip or a Fusion composition.
+## Install on a test Mac
 
-## Install
+- **macOS 13 or later** and a compatible version of Resolve Studio in English. Apple Silicon is the tested host. Both OFX bundles include Intel code. The Intel tests used a simulated host under Rosetta. Resolve on physical Intel hardware is unverified.
+- **Public preview.** The installer is unsigned and unnotarized. The bundles are ad hoc signed. Have your administrator review the kit and permissions before installation. If macOS blocks it, stop and consult your administrator.
 
-1. Build the preview with [these instructions](CONTRIBUTING.md) or use the matching `HeroMatch-0.8.0-macOS-arm64.zip` test kit. The earlier public 0.7.0 download uses single-node matching. The automatic **Source code** download is for building from source.
-2. Back up your project. Quit Resolve and check for an existing HeroMatch installation in both user and system locations. Keep only one copy active.
-3. On a test Mac, unpack the ZIP and run `HeroMatch-0.8.0-macOS-arm64.pkg` if permitted by your facility. The preview installer is unsigned and unnotarized. The native bundles are ad hoc signed. If installation is blocked, consult your administrator.
-4. Relaunch Resolve. Look under **Effects → Magic Color** for **HeroMatch** and **HeroMatch Charts**. Under **Workspace → Scripts**, check for **HeroMatch Live**, **HeroMatch Scan 3** and **HeroMatch Scan**.
+1. Back up your project, quit Resolve and check for old user or system copies. Keep only one set of HeroMatch files active.
+2. Unzip the kit and run `HeroMatch-0.8.0-macOS-universal.pkg`. Open `Quick Start.html` for an offline walkthrough.
+3. Restart Resolve. Check **Effects → Magic Color** for **HeroMatch** and **HeroMatch Charts**. Under **Workspace → Scripts**, look for **HeroMatch Live**, **HeroMatch Scan 3** and **HeroMatch Scan**.
+4. Fixed matching and effect removal use macOS System Events. With facility approval, check **System Settings → Privacy & Security → Automation → DaVinci Resolve → System Events** and **Accessibility → DaVinci Resolve** on each Mac.
 
-The native build targets Apple Silicon and macOS 13 or later. The tested host was Resolve Studio 21.2.2.9. Check [the test report](docs/Testing.md) for the exact configuration and limitations. To rehearse without opening a project, open `Quick Start.html` from the download in a browser.
+## Fixed tree in three steps
 
-## Fixed tree · 01 Balance
+**Start in a duplicate project.** Check ACES 2.0 in Project Settings, use the appropriate input transform for each camera and feed HeroMatch **ACEScct / AP1**. On the Color page, use the **Clip** graph, one node stack layer and local grades.
 
-Set up your template once. On the **Color** page, use a single Clip layer. Put one HeroMatch effect by itself in **01 Balance** on the reference and each target. Keep it enabled, local and non-shared. Use your own Contrast, Look and other nodes as usual. For the first test use a duplicate and keep the same order and node numbers on all shots.
+Prepare your template once. Put **HeroMatch alone on 01 Bal** on the hero and every target. Use an enabled, connected, non-shared node. Keep HeroMatch off the Group and Timeline graphs. Keep HDR, primaries, windows and other effects on separate nodes. The number selects an existing instance. HeroMatch cannot fill an empty slot. Verify the graph index if you use custom node numbering.
 
-1. Select the hero’s Balance node and press **Add Hero Shot**.
-2. Check **Target node → 01 Balance**. The panel detects the hero’s slot and lists other nodes by index and label. Press **Add Shots**.
-3. Check **Live**, confirm the count and click **Match**. Keep Resolve in front, the graph in **Clip** mode and the **Effects → Settings** inspector open.
+1. **Add Hero Shot** — Select **01 Bal** on the reference clip. Pause away from a cut and open **Effects → Settings**. Start with single-frame sampling. Click **Add Hero Shot**.
+2. **Add Shots** — Check **Target node → 01 Bal**. Click **Add Shots** for the hero’s Color group. To include other groups and tracks, tick **Whole timeline** and click **Add Shots** again. Double-click a row to exclude it.
+3. **Match** — Check the count and confirm the hero’s OFX status starts with **Live**. Tick **Hero Status shows Live** and press **Match N shots**. Keep the playhead still and leave Resolve in front with **Effects → Settings** open until it finishes.
 
-The fixed path uses the existing OFX instance in a new local version. It recalls the hero’s reference and applies **Live Match** on the chosen target node. It keeps each target’s own effect settings. Only the hero’s dedicated node is bypassed after a pass. A missing, mixed, empty, bypassed or ambiguous slot is protected. The panel cannot insert an OFX into an empty numbered node. Resolve may show different numbers with custom numbering, so verify the label and graph index. Do not use shared nodes.
+The panel uses each target’s existing HeroMatch settings on a new local version. Missing, mixed, ambiguous and bypassed slots stay protected. After matching, HeroMatch bypasses the hero node. **Next unvisited** takes you to a target. Use **Check Match** and inspect the image and scopes. **Live bypass** means that frame received no correction.
 
-On macOS this mode uses named controls through **System Events**. It requires English Resolve menus and may need Automation and Accessibility permission from your facility. It does not use screen coordinates or the clipboard. If a prompt appears, resolve it before retrying. If permissions are unavailable, you can still use the single-node workflow. Review your grade versions and the actual image. **Restore versions** returns to the originals.
+## Recover or start over
 
-## Single-node workflow
+| Goal | In Resolve |
+| --- | --- |
+| Recover a missing fixed-node reference | Pin the hero in **HeroMatch Live** and click **Capture hero**. At a cut, it moves the scan inside the clip. Check the timecode and frame count. |
+| Undo a pass | Choose **Restore versions** while the panel is open. This reselects the prior local versions. Resolve keeps the generated versions. Re-enable the hero node before recapturing. |
+| Start over on the same tree | Choose **Clear → Reset matches**. HeroMatch stays on the hero and included clips in fresh versions. Click **Add Hero Shot** again. For a one-node tree choose **01** instead of Single node to reuse these effects. |
+| Remove the effect | Choose **Clear**, check the scope and confirm **Remove HeroMatch**. Clean local versions leave the hero and included compatible shots without HeroMatch. Use **Restore versions** to undo the cleanup while the panel is open. To start a new fixed pass from the clean versions, place HeroMatch back on the chosen nodes. |
 
-> **Work in a duplicate project.** Single-node mode copies the hero’s entire clip grade. The panel detects several kinds of existing grades, but the scripting API can miss primary adjustments. Start with clean nodes and local grade versions.
+**Stop** ends the pass between clips. Check the counts after an interruption. Keep the panel open to retry Restore. After closing, you can still select the prior local versions manually in Resolve.
 
-Set the project to **ACEScct**, verify the ACES version and assign the appropriate input transform for each camera. Use one node stack layer. On the Color page, switch the graph to **Clip**. Start with one empty, enabled, connected serial node per shot. Leave target nodes unlabeled.
+## Other workflows
 
-1. **Add Hero Shot** — Pause on a representative frame. Add HeroMatch to the reference node only. For a first pass, keep single-frame sampling. Click **Add Hero Shot** in the OFX settings. The panel opens with an empty shot list. If the shortcut fails, confirm the node says **Live** and open **Workspace → Scripts → HeroMatch Live**.
-2. **Add Shots** — Load the hero’s Color group. An ungrouped hero selects ungrouped clips on the same video track. To expand across groups and tracks, check **Whole timeline** and press **Add Shots** again. There is no four-shot cap. Double-click a row to exclude it, or open **Choose by #** and enter a range such as `1, 4-8, 12`. **Select only** replaces the selection. **Include** adds to it.
-3. **Match** — Review the count, sample times and protected rows. Confirm that the hero’s OFX Status starts with **Live**, tick **Hero Status shows Live** and press **Match N shots**. Keep the Color page active while the playhead moves. After a successful pass, the panel bypasses the hero node.
-
-## Review, freeze and restore
-
-- **Next unvisited** jumps to a copied shot. Check the image, scopes and node Status. A completed copy confirms the node was created. **Strict review** can still bypass a poor fit.
-- **Live** adapts frame by frame. To hold a correction on one shot, pause on a representative frame and use **Check Match → Freeze Live Match**.
-- For **3 or 5 frames**, press **Scan Frames**, wait for the playhead to return, then capture the hero or check and freeze the target within 60 seconds of starting the scan. Check the accepted frame count. Use **Require all frames** to reject partial scans.
-- **Stop** ends the pass between clips. If you try to close the panel with recovery pending, choose **Keep open** to retain your Restore history. Use **Restore versions** before closing the panel to reselect the original target grades. It keeps the generated versions. Retry blocked rows after resolving locks or changes. After closing the panel, switch back manually using Resolve’s local versions. Re-enable the hero node before another capture.
-
-## When the image looks unchanged
-
-Use **Check Match**. A **Live bypass** message means the node has left that frame unchanged. In our [same-scene camera test](docs/Scene-04.md), Strict review bypassed every different camera angle. A controlled comparison with Strict review off produced 12 corrections. Inspect the result, especially faces against different backgrounds, before accepting any correction.
+- **Single node** copies the hero’s entire clip grade into new local target versions. Use only blank, unlabeled targets with one enabled, connected serial node. Resolve can hide some existing adjustments from scripts. Apply HeroMatch to the hero only, select **Single node**, then follow the same Add Shots and Match steps.
+- **Shot selection** defaults to the hero’s Color group, or ungrouped clips on the same track if the hero has no group. For a subset, open **Choose by #** and enter `1, 4-8, 12`. **Select only** replaces the selection. **Include** adds to it.
+- **Live** adapts frame by frame. To hold a correction, pause on the target and use **Check Match → Freeze Live Match**. For 3 or 5 frames, use **Scan Frames**, wait for the playhead to return and capture or freeze within 60 seconds of starting the scan. **Require all frames** rejects partial scans.
 
 ## What the match measures
 
-HeroMatch compares sampled tonal distributions in linear light using CAT16 by default, with Bradford available for new captures. It estimates global exposure and color balance. A tight close-up, a bright window or a lighting change can shift the distribution even when the camera settings agree. Review cuts in motion and preserve intentional changes in light.
+HeroMatch estimates global exposure and color balance from sampled tones in linear light. It uses CAT16 by default and offers Bradford for new captures. A close-up, bright window or change in lighting can affect the result. In a [same-scene camera test](docs/Scene-04.md), Strict review bypassed all twelve different camera angles. Review each cut in motion. **Skin protection** limits color shifts in warm regions and may affect props and backgrounds.
 
-**Skin protection** reduces color shifts in warm regions while retaining exposure correction. It can also affect warm props and backgrounds. Compare the result on scopes before applying it across a scene.
-
-## Development
-
-See [Contributing](CONTRIBUTING.md) for build instructions and [Testing](docs/Testing.md) to repeat the 12-target workflow, check a second facility or roll back a test installation.
-
-## Public preview
-
-See [preview permissions and third-party notices](NOTICE.md) for testing and contribution terms.
+See [Contributing](CONTRIBUTING.md) to build from source or submit a fix. [Preview permissions and notices](NOTICE.md) cover facility testing and contributions.

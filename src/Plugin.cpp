@@ -118,7 +118,7 @@ void context(EffectHandle h){
     button("match","Match Shot","Lock one correction using this frame and the captured hero.");
     button("live","Live Match","Embed the session hero for automatic per-frame matching. Copy this node to other shots.");
     button("recall","Recall Hero","Restore the reference from this hero or live node after opening a project.");
-    button("clear","Clear This Match","Return this node to bypass. Other shots are untouched.");
+    button("clear","Clear This Match","Bypass this node and forget the session hero. Other grades stay intact. Capture or recall a hero to match again.");
     parent=nullptr;
     for(auto key:{"table","request","fixture"}){
         Props a=add(key,key,kOfxParamTypeString);
@@ -442,9 +442,10 @@ void onChange(EffectHandle h,Props in){
     }
     if(name!="scan"&&name!="inspect"&&name!="groupLive"&&name!="capture"&&name!="match"&&name!="live"&&name!="freeze"&&name!="clear"&&name!="recall")return;
     if(str(in,kOfxPropChangeReason)!=kOfxChangeUserEdited)return;
-    // A failed attempt to arm a new reference must not silently retain
-    // another shot's session hero. Already stored grades stay intact.
-    if(name=="capture"||name=="groupLive"||name=="recall")publish(std::nullopt);
+    // Forget the shared reference on explicit reset or before arming a
+    // new hero. A failed capture must never silently reuse another scene.
+    // Other nodes keep their own embedded references and locked grades.
+    if(name=="clear"||name=="capture"||name=="groupLive"||name=="recall")publish(std::nullopt);
     try {
         if(name=="clear"){
             discardReadings(h);

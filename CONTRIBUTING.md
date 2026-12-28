@@ -4,7 +4,7 @@ Good first contributions include small project reproductions described in words,
 
 ## Build from a fork
 
-Use an Apple Silicon Mac with Xcode Command Line Tools, Python 3 and Lua 5.1. The test runner searches for `build/lua-5.1.5/src/lua`, then `lua5.1` on your path, then Resolve’s bundled `fuscript`. The standard numerical tests use the Python standard library.
+Our build host is an Apple Silicon Mac with Xcode Command Line Tools supporting arm64 and x86_64, Python 3 and Lua 5.1. Both OFX bundles target macOS 13 or later. The test runner searches for `build/lua-5.1.5/src/lua`, then `lua5.1` on your path, then Resolve’s bundled `fuscript`. The standard numerical tests use the Python standard library.
 
 Fork the repository, clone your fork and create a branch for the change. Run these commands from the repository root.
 
@@ -14,7 +14,7 @@ Fork the repository, clone your fork and create a branch for the change. Run the
 ./package.sh
 ```
 
-The first command builds the two arm64 bundles under `dist/`. The tests exercise the native code, mocked Resolve controls and offline guide. Packaging builds a macOS installer and checks its payload. None of these commands installs the effects in Resolve. Quit Resolve before replacing loaded files.
+The first command builds two universal OFX bundles under `dist/`. The test suite exercises the host architecture, simulated Resolve controls and offline guide. Packaging checks for stale inputs, reads the installer back and verifies both architectures and all three menu scripts. Record physical Intel Resolve and translated x86_64 tests separately. None of these commands installs the effects in Resolve. Quit Resolve before replacing loaded files.
 
 ## Find the relevant code
 
@@ -26,7 +26,7 @@ The first command builds the two arm64 bundles under `dist/`. The tests exercise
 | Color page queue and recovery | `HeroMatch.lua`, `HeroMatch Scan.lua`, `src/Group.mm` |
 | Synthetic signals | `src/ChartPlugin.cpp`, `src/Signals.hpp` |
 
-Keep existing OFX identifiers and parameter keys stable so older grades can load. Treat serialized reference and lock formats as compatibility contracts. Preserve the local-version checks around grade writes and restoration. The panel and native menu dispatch must agree on script names. The three-frame menu script is generated from the scan source during packaging.
+Keep existing OFX identifiers and parameter keys stable so older grades can load. Treat serialized reference and lock formats as compatibility contracts. Preserve the local-version checks around grade writes, removal and restoration. Fixed mode must never copy an entire grade. Test missing and mixed slots, a cut at the hero frame, excluded clips, cleanup cancellation and Restore after cleanup. The panel and native menu dispatch must agree on script names. The three-frame menu script is generated from the scan source during packaging.
 
 ## Submit a pull request
 
@@ -39,6 +39,6 @@ Keep client images, project archives, private logs, user paths, credentials and 
 
 ## Release naming
 
-Use `MAJOR.MINOR.PATCH` for public versions and prefix Git tags with `v`. For example, tag `v0.8.0` corresponds to `HeroMatch-0.8.0-macOS-arm64.zip` and `HeroMatch-0.8.0-macOS-arm64.pkg`. Use the next patch number for a published fix. Keep prior release assets intact.
+Use `MAJOR.MINOR.PATCH` for public versions and prefix Git tags with `v`. For example, tag `v0.8.0` corresponds to `HeroMatch-0.8.0-macOS-universal.zip` and `HeroMatch-0.8.0-macOS-universal.pkg`. Use the next patch number for a published fix. Keep prior release assets intact.
 
 Run `./release.sh` after a successful build and tests to create the facility ZIP, PKG and SHA-256 checksums in `dist/`.

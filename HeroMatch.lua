@@ -38,7 +38,7 @@ end
 local function hostEntries(items) return nextEntry,items,nil end
 -- Fixed mode never uses CopyGrades. A unique, isolated HeroMatch instance
 -- in the designated Clip node must already exist on each local version.
-local function findSlot(g)
+local function findSlot(g,allowBypass)
     local n=g and g:GetNumNodes()
     if type(n)~="number" or n<1 then return nil,"No clip graph" end
     local found
@@ -57,7 +57,7 @@ local function findSlot(g)
         end
     end
     if not found then return nil,"Needs HeroMatch" end
-    if g:GetNodeEnabled(found)~=true then return nil,"Node bypassed" end
+    if not allowBypass and g:GetNodeEnabled(found)~=true then return nil,"Node bypassed" end
     return found
 end
 local function fixedGraph(x,node)
@@ -69,7 +69,7 @@ local function fixedGraph(x,node)
     return g
 end
 -- A structural and primary-grade check, not a serialization of a Resolve grade.
-local function treeKey(x,node)
+local function treeKey(x,node,enabledCopy,removed)
     if not node then return nil end
     local g=x:GetNodeGraph()
     local result={}
@@ -81,9 +81,10 @@ local function treeKey(x,node)
     append(n)
     for i=1,n do
         append(g:GetNodeLabel(i) or "")
-        append(g:GetNodeEnabled(i))
+        append((enabledCopy and i==node) or g:GetNodeEnabled(i))
         local list={}
         for _,tool in hostEntries(g:GetToolsInNode(i)) do list[#list+1]=tostring(tool) end
+        if removed and i==node then list[1]="OFX: HeroMatch" end
         table.sort(list)
         append(#list)
         for _,tool in ipairs(list) do append(tool) end
@@ -311,7 +312,7 @@ local function inspect(heroOnly,requested)
     local rate=tonumber(tl:GetSetting("timelineFrameRate"))
     requireThat(rate and rate>=1 and rate<=120,"Unknown timeline frame rate.")
     local df=tostring(tl:GetSetting("timelineDropFrameTimecode"))=="1" or tl:GetCurrentTimecode():find(";",1,true)~=nil
-    local plan={pid=id(project),tid=id(tl),node=node,heroNode=node,space=projectSpace(project),tl=tl,h=h,heroName=h:GetName(),hid=id(h),track=track(h),group=group(h),
+    local plan={pid=id(project),tid=id(tl),node=node,heroNode=node,heroTree=treeKey(h,node or 1),space=projectSpace(project),tl=tl,h=h,heroName=h:GetName(),hid=id(h),track=track(h),group=group(h),
         heroIn=h:GetStart(),heroOut=h:GetEnd(),heroSource=sourceSnapshot(h),version=localGrade(h),tc=tl:GetCurrentTimecode(),rate=rate,drop=df,list={},skip=0,rows={}}
     requireThat(plan.hid~="" and plan.tid~="" and plan.pid~="","Clip identity unavailable.")
     if heroOnly then return plan end
@@ -422,12 +423,13 @@ local function versionsPresent(x,row)
     local names=versionNames(x,row.prior)
     return names and row.new~=row.prior and names[row.new]
 end
-local function newVersion(x,prior)
+local function newVersion(x,prior,base)
     local names=versionNames(x,prior)
     if not names then return end
-    local name="HeroMatch Live"
+    base=base or "HeroMatch Live"
+    local name=base
     local i=1
-    while names[name] do i=i+1;name="HeroMatch Live "..i end
+    while names[name] do i=i+1;name=base.." "..i end
     return name
 end
 local function unchanged(row,x)
@@ -541,7 +543,26 @@ on run argv
                 if (count of controls) is 1 then
                     if desired is "select" then return "found"
                     set targetGroup to item 1 of controls
-                    if desired is "recall" then
+                    if desired is "sampling" then return name of combo box 2 of targetGroup
+                    if desired is "remove" then
+                        if (name of buttons of targetGroup) does not contain "Clear This Match" then return "missing"
+                        if (value of text field 1 of targetGroup) is not "Ready | Add Hero Shot" then return "blocked"
+                        tell targetGroup to set bins to (buttons whose description is "Delete Filter")
+                        if (count of controls) is not 1 or (count of bins) is not 1 then return "missing"
+                        -- Resolve may omit AXEnabled on pressable filter buttons.
+                        if not frontmost or (enabled of item 1 of bins) is false then return "blocked"
+                        if (name of actions of item 1 of bins) does not contain "AXPress" then return "blocked"
+                        click item 1 of bins
+                        delay 0.28
+                        return "removed"
+                    end if
+                    if desired is "reset" then
+                        set actionName to "Clear This Match"
+                    else if desired is "scan" then
+                        set actionName to "Scan Frames"
+                    else if desired is "save" then
+                        set actionName to "Save reference only"
+                    else if desired is "recall" then
                         set actionName to "Recall Hero"
                     else if desired is "live" then
                         set actionName to "Live Match"
@@ -568,22 +589,61 @@ end run
 local function shellArg(s)
     return "'"..s:gsub("'", "'\\''").."'"
 end
-local function fixedAction(plan,command)
+-- The inspector can display Clip, Group or Timeline tools. Refuse to
+-- automate when the same named effect could belong to another graph.
+local function noOtherMatch(g)
+    requireThat(g and type(g:GetNumNodes())=="number","Check the Color page graphs.")
+    for n=1,g:GetNumNodes() do
+        local tools=g:GetToolsInNode(n)
+        requireThat(type(tools)=="table","Cannot identify the Clip effect.")
+        for _,v in hostEntries(tools) do
+            requireThat(v~="OFX: HeroMatch","Use HeroMatch on Clip nodes only.")
+        end
+    end
+end
+local function dispatchClip(plan,uid,tc,version)
+    local t=sameClock(plan)
+    local x=t:GetCurrentVideoItem()
+    requireThat(x and id(x)==uid and t:GetCurrentTimecode()==tc and localGrade(x)==version
+        and safeTrack(t,track(x)) and x:GetClipEnabled(),"Shot, frame or version changed. Stopped.")
+    noOtherMatch(t:GetNodeGraph())
+    local grp=x:GetColorGroup()
+    if grp then
+        noOtherMatch(grp:GetPreClipNodeGraph())
+        noOtherMatch(grp:GetPostClipNodeGraph())
+    end
+    local slot=uid==plan.hid and (plan.heroNode or 1) or plan.node
+    local g,err=fixedGraph(x,slot)
+    requireThat(g,err)
+    return g:GetNumNodes()
+end
+local function fixedAction(plan,command,uid,tc,version)
     local pr,tl=context()
     requireThat(id(pr)==plan.pid and id(tl)==plan.tid,"Return to the pinned timeline.")
     local name=pr:GetName()
     requireThat(type(name)=="string" and name~="" and not name:find("%c"),"Check project name.")
-    requireThat(command=="select" or command=="recall" or command=="live","Unknown node action.")
-    local x=tl:GetCurrentVideoItem()
-    local slot=id(x)==plan.hid and (plan.heroNode or 1) or plan.node
-    local g,err=fixedGraph(x,slot)
-    requireThat(g,err)
-    local steps=command=="select" and g:GetNumNodes()+1 or 1
+    local allowed={select=true,recall=true,live=true,sampling=true,scan=true,save=true,reset=true,remove=true}
+    requireThat(allowed[command],"Unknown node action.")
+    local n=dispatchClip(plan,uid,tc,version)
+    local steps=command=="select" and n+1 or 1
     local cmd="/usr/bin/osascript -e "..shellArg(automation).." "..command.." "..shellArg("@"..name).." "..tostring(steps).." 2>&1"
+    local current=sameClock(plan)
+    local item=current:GetCurrentVideoItem()
+    requireThat(item and id(item)==uid and current:GetCurrentTimecode()==tc and localGrade(item)==version,
+        "Shot, frame or version changed. Stopped.")
     local f=io.popen(cmd,"r")
     if not f then return nil,"Fixed node needs macOS Automation." end
     local s=f:read("*a") or ""
     f:close();s=s:gsub("%s+$","")
+    if command=="sampling" then
+        if s=="5 frames" then return 5 end
+        if s=="3 frames" then return 3 end
+        if s=="Single frame" then return 1 end
+    end
+    if command=="scan" and s:match("^Scan [35] |") then return true end
+    if command=="save" and s:match("^Hero saved |") then return s end
+    if command=="reset" and s=="Ready | Add Hero Shot" then return true end
+    if command=="remove" and s=="removed" then return true end
     if command=="select" and s=="found" then return true end
     if command=="recall" and s=="Live | hero recalled" then return true end
     if command=="live" and (s=="Live | adapts each frame" or s=="Live | Bradford") then return true end
@@ -596,8 +656,73 @@ local function fixedAction(plan,command)
         return nil,"Check macOS Automation and Accessibility for Resolve."
     end
     if s:find("execution error") then return nil,"Keep the Clip graph and Effects settings open." end
-    return nil,command=="recall" and "Capture the hero again." or "Could not verify Live Match."
+    if command=="recall" then return nil,"No Live reference. Click Capture hero." end
+    if command=="save" and s:match("^Unchanged |") then return nil,s:sub(13,95) end
+    return nil,"Could not verify the HeroMatch action."
 end
+-- Capture is a deliberate repair action. Recall alone must never overwrite
+-- a pinned reference or silently drop frames from a multi-frame selection.
+local function captureHero(plan)
+    local tc=plan.tc
+    local function parked()
+        local t=sameClock(plan)
+        local x=t:GetCurrentVideoItem()
+        requireThat(x and t:GetCurrentTimecode()==tc and sameHero(plan,x,t)
+            and graph(x,true,plan.heroNode),"Hero moved. Return to the pinned shot.")
+        plan.h=x
+    end
+    local function go()
+        local t=sameClock(plan)
+        requireThat(sourceOK(plan),"Check the pinned hero and node.")
+        if t:GetCurrentTimecode()~=tc then
+            requireThat(t:SetCurrentTimecode(tc),"Cannot seek to the hero.")
+        end
+        bmd.wait(.45)
+        parked()
+        requireThat(fixedAction(plan,"select",plan.hid,tc,plan.version))
+        parked()
+    end
+    go()
+    local count,reason=fixedAction(plan,"sampling",plan.hid,tc,plan.version)
+    requireThat(count,reason)
+    if count>1 then
+        local radius=(count-1)/2
+        local a,b=math.ceil(plan.heroIn),math.ceil(plan.heroOut)
+        requireThat(b-a>=count,"Shot too short. Use fewer frames.")
+        local function label(f)return timecode(f,plan.rate,plan.drop)end
+        local center
+        for i=0,radius-1 do
+            if tc==label(a+i) then center=a+radius end
+            if tc==label(b-1-i) then center=b-1-radius end
+        end
+        if center then
+            local index=layout(sameClock(plan),false)
+            for f=center-radius,center+radius do
+                requireThat(visibleSample(index,plan.track,f,f+1),"Hero scan covered. Choose a clear frame.")
+            end
+            tc=label(center)
+            go()
+        end
+        parked()
+        requireThat(fixedAction(plan,"scan",plan.hid,tc,plan.version))
+        bmd.wait(count==5 and 2.25 or 1.65)
+        parked()
+    end
+    requireThat(fixedAction(plan,"sampling",plan.hid,tc,plan.version)==count,"Sampling changed. Capture again.")
+    parked()
+    local saved,why=fixedAction(plan,"save",plan.hid,tc,plan.version)
+    requireThat(saved,why)
+    -- The OFX enforces Require all frames. Report the actual accepted
+    -- sample count when partial scans are explicitly allowed.
+    local used=count==1 and 1 or tonumber(saved:match("(%d+)/"..count.." fr"))
+    requireThat(used and used>=math.min(2,count) and used<=count,"Check the saved hero scan.")
+    parked()
+    requireThat(fixedAction(plan,"live",plan.hid,tc,plan.version))
+    parked()
+    plan.tc=tc
+    return used
+end
+
 local function atSlot(plan,row,version)
     local t=sameClock(plan)
     local x=t:GetCurrentVideoItem()
@@ -626,7 +751,7 @@ local function apply(plan,row,visibility)
     if not unchanged(row,x) or not eligible(plan,x) or not sourceOK(plan) or localGrade(x)~=row.prior then return false,"Changed" end
     if plan.node then
         if treeKey(x,plan.node)~=row.tree then return false,"Tree changed" end
-        requireThat(fixedAction(plan,"select"))
+        requireThat(fixedAction(plan,"select",row.id,row.tc,row.prior))
         x=atSlot(plan,row,row.prior)
     end
     row.new=newVersion(x,row.prior)
@@ -654,9 +779,9 @@ local function apply(plan,row,visibility)
             -- New local versions inherit the target tree. Reacquire the
             -- selected effect after the version change and check the target
             -- again before pressing its own Live Match button.
-            requireThat(fixedAction(plan,"select"))
+            requireThat(fixedAction(plan,"select",row.id,row.tc,row.new))
             atSlot(plan,row,row.new)
-            requireThat(fixedAction(plan,"live"))
+            requireThat(fixedAction(plan,"live",row.id,row.tc,row.new))
             atSlot(plan,row,row.new)
         else
             requireThat(plan.h:CopyGrades({x}),"Resolve declined to copy the node.")
@@ -668,6 +793,7 @@ local function apply(plan,row,visibility)
             x:GetClipEnabled() and localGrade(x)==row.new and versionsPresent(x,row) and graph(x,true,plan.node),
             "Could not verify the independent OFX node.")
         row.x=x
+        if not plan.node then row.liveTree=treeKey(x,1) end
     end)
     if not ok then
         local checked,restored=pcall(restoreRow,plan,row)
@@ -698,11 +824,11 @@ local function run(plan,allowTrack,progress,stop)
     requireThat(plan.group~="" or allowTrack,"Group the hero or explicitly allow ungrouped clips on this track.")
     requireThat(selected(plan)>0,"Include at least one ready clip.")
     if plan.node then
-        requireThat(fixedAction(plan,"select"))
+        requireThat(fixedAction(plan,"select",plan.hid,plan.tc,plan.version))
         local t=sameClock(plan)
         requireThat(t:GetCurrentTimecode()==plan.tc and sameHero(plan,t:GetCurrentVideoItem(),t)
             and sourceOK(plan),"Return to the hero.")
-        requireThat(fixedAction(plan,"recall"))
+        requireThat(fixedAction(plan,"recall",plan.hid,plan.tc,plan.version))
         requireThat(sameClock(plan):GetCurrentTimecode()==plan.tc and sourceOK(plan),"Hero changed.")
     end
     local index=layout(tl,false)
@@ -748,7 +874,7 @@ local function run(plan,allowTrack,progress,stop)
             requireThat(graphNow:SetNodeEnabled(plan.heroNode or 1,false),"Check the hero. Bypass its Live node manually.")
             local current=sameClock(plan):GetCurrentVideoItem()
             requireThat(id(current)==plan.hid and current:GetNodeGraph():GetNodeEnabled(plan.heroNode or 1)==false,"Check hero bypass.")
-            plan.h=current
+            plan.h=current;plan.heroBypassed=true
         end
     end)
     requireThat(safe,why)
@@ -785,6 +911,111 @@ local function undo(plan,progress,stop)
     end
     if not ok then return restored,#todo-restored,tostring(reason),attempted end
     return restored,#todo-restored,nil,attempted
+end
+
+-- Clear is a second, reversible pass. Never delete a version, reset a
+-- grade, or remove effects by index. Keep the active version as the backup.
+local function cleanCheck(p,r,version,atPlayhead,stage)
+    local t=sameClock(p)
+    local x=recoveryItem(p,r,{})
+    requireThat(x and localGrade(x)==version,"Clip or version changed. Refresh before clearing.")
+    if atPlayhead then
+        requireThat(t:GetCurrentTimecode()==r.tc and id(t:GetCurrentVideoItem())==r.id,"Playhead moved. Stopped.")
+        x=t:GetCurrentVideoItem()
+    end
+    local g=x:GetNodeGraph()
+    requireThat(g and g:GetNumNodes()>=r.slot,"Missing node.")
+    local disabled=g:GetNodeEnabled(r.slot)==false
+    requireThat((stage=="prior" and disabled==r.bypass) or
+        (stage=="copy" and r.bypass) or (stage~="prior" and not disabled),"Check node bypass.")
+    local removed=stage=="removed"
+    if removed then
+        for _ in hostEntries(g:GetToolsInNode(r.slot)) do error("Check the cleared node.",0) end
+    else
+        local found,err=findSlot(g,r.bypass)
+        requireThat(found==r.slot,err or "HeroMatch moved.")
+    end
+    requireThat(treeKey(x,r.slot,true,removed)==r.expected,"Tree changed. Clear stopped.")
+    return x
+end
+local function cleanupPlan(plan,mode)
+    requireThat(mode=="remove" or mode=="reset","Choose how to clear.")
+    local t=sameClock(plan)
+    local p={list={},recovery={},done={},skip=0,clean=mode}
+    for _,k in ipairs({"pid","tid","node","heroNode","space","heroName","hid","track","group","tc","rate","drop","whole"})do
+        p[k]=plan[k]
+    end
+    p.node=p.node or 1
+    p.tl=t;p.rows=p.list
+    local function add(r)
+        local x=cleanCheck(p,r,r.prior,false,"prior")
+        requireThat(newVersion(x,r.prior,"HeroMatch clean"),"Check local grade versions.")
+        r.state="Ready";p.list[#p.list+1]=r
+    end
+    local applied=plan.recovery~=nil
+    if applied then
+        requireThat(#plan.recovery==#plan.done,"Restore unfinished versions before clearing.")
+    end
+    if applied or plan.node then
+        for _,r in ipairs(applied and plan.done or plan.list) do
+            if not r.omit and (not applied or r.state=="Live") then
+                local copy={prior=applied and r.new or r.prior,slot=p.node,bypass=false,
+                    expected=r.tree or r.liveTree}
+                for _,k in ipairs({"id","at","finish","track","group","source","name","tc"})do copy[k]=r[k] end
+                add(copy)
+            end
+        end
+    end
+    add({id=p.hid,at=plan.heroIn,finish=plan.heroOut,track=p.track,group=p.group,source=plan.heroSource,
+        name=plan.heroName,tc=p.tc,prior=plan.version,slot=p.heroNode or 1,bypass=plan.heroBypassed==true,expected=plan.heroTree})
+    return p
+end
+local function cleanup(p,progress,stop)
+    requireThat(#p.recovery==0,"Clear already started.")
+    -- Reject changed selections before the first write, then check each
+    -- active version again after every seek, selection and OFX operation.
+    for _,r in ipairs(p.list) do cleanCheck(p,r,r.prior,false,"prior") end
+    for i,r in ipairs(p.list) do
+        progress(i-1,r,#p.list)
+        if stop() then break end
+        local t=sameClock(p)
+        requireThat(t:SetCurrentTimecode(r.tc),"Cannot seek to shot.")
+        bmd.wait(.3)
+        local x=cleanCheck(p,r,r.prior,true,"prior")
+        r.new=newVersion(x,r.prior,"HeroMatch clean")
+        requireThat(r.new,"Check local versions.")
+        local index=#p.recovery+1
+        p.recovery[index]=r
+        local ok,msg=pcall(function()
+            requireThat(x:AddVersion(r.new,0),"Could not save a clean copy.")
+            bmd.wait(.18)
+            x=cleanCheck(p,r,r.new,true,"copy")
+            requireThat(versionsPresent(x,r),"Check the new version.")
+            if r.bypass and not x:GetNodeGraph():GetNodeEnabled(r.slot) then
+                requireThat(x:GetNodeGraph():SetNodeEnabled(r.slot,true),"Cannot enable the copied hero node.")
+                bmd.wait(.18)
+            end
+            cleanCheck(p,r,r.new,true)
+            requireThat(fixedAction(p,"select",r.id,r.tc,r.new))
+            cleanCheck(p,r,r.new,true)
+            requireThat(fixedAction(p,"reset",r.id,r.tc,r.new))
+            cleanCheck(p,r,r.new,true)
+            if p.clean=="remove" then
+                requireThat(fixedAction(p,"remove",r.id,r.tc,r.new))
+                cleanCheck(p,r,r.new,true,"removed")
+            end
+        end)
+        if not ok then
+            r.state="Review";r.reason="Check version"
+            local checked,restored=pcall(restoreRow,p,r)
+            if checked and restored then
+                p.recovery[index]=nil;r.state="Restored";r.reason=r.prior
+            end
+            error(msg,0)
+        end
+        r.state=p.clean=="remove" and "Removed" or "Reset";r.reason=r.new
+        p.done[#p.done+1]=r
+    end
 end
 
 local ui=fu.UIManager
@@ -844,7 +1075,7 @@ local function label(id,txt,css,weight)
         Weight=weight or 0,WordWrap=wrap,MinimumSize={0,height}}
 end
 local buttonWidth={Help=108,Refresh=94,AddShots=132,Select=128,Toggle=122,Choose=132,
-    Unvisited=144,Pick=116,Restore=166,Run=172,KeepOpen=120,ConfirmClose=126}
+    Reset=152,Remove=176,Capture=132,Clear=90,Unvisited=144,Pick=116,Restore=166,Run=172,KeepOpen=120,ConfirmClose=126}
 local function button(id,text,weight,tip,enabled,css)
     return ui:Button{ID=id,Text=text,ToolTip=tip,Weight=weight,MinimumSize={buttonWidth[id] or 96,34},
         Enabled=enabled~=false,StyleSheet=css or secondary}
@@ -855,6 +1086,7 @@ local win=disp:AddWindow({ID="HeroMatchLive06",WindowTitle="HeroMatch Live   •
         ui:HGroup{Weight=0,Spacing=6,
             label("Brand","HeroMatch","font-size:19px;font-weight:600;color:#f4f2ee;",1.65),
             label("Space","ACEScct   /   AP1","font-size:13px;color:#d5c4ac;",3.25),
+            button("Capture","Capture hero",1.4,"Replace this hero reference. At a cut, move just inside the shot to fit all samples.",false),
             button("Help","Guide",1,"Show the steps to match shots."),
             button("Refresh","Refresh",1.15,"Reset the selection from the active HeroMatch node. To capture a new frame, press Add Hero Shot on the node.")},
         label("Guide","","color:#dedcd9;background:#242426;padding:5px 8px;border-left:2px solid #77777a;"),
@@ -885,11 +1117,17 @@ local win=disp:AddWindow({ID="HeroMatchLive06",WindowTitle="HeroMatch Live   •
             label("CloseWarning","Closing clears Restore history.",warning,3.4),
             button("KeepOpen","Keep open",1.25,"Continue reviewing with Restore history available.",false,primary),
             button("ConfirmClose","Close panel",1.25,"Close and clear Restore history for all passes.",false)},
+        ui:HGroup{Weight=0,Spacing=6,
+            label("ClearText","",warning,3.1),
+            button("NeverMind","Cancel",.85,"Keep the current versions."),
+            button("Reset","Reset matches",1.4,"Keep HeroMatch on clean versions and clear the stored references.",false),
+            button("Remove","Remove HeroMatch",1.7,"Remove only HeroMatch on new local versions. Leave other nodes in place.",false)},
         label("Message","",muted),
         ui:HGroup{Weight=0,Spacing=8,
             ui:CheckBox{ID="Live",Text="Hero Status shows Live",Weight=2.1,Checked=false,
                 MinimumSize={200,32},StyleSheet="color:#f0efed;padding:2px 0;",
                 ToolTip="Check the hero’s OFX Status before matching."},
+            button("Clear","Clear",.9,"Reset matches or remove HeroMatch on new local versions.",false),
             button("Restore","Restore versions",1.6,"Reselect the original local versions. The new versions stay available.",false),
             button("Stop","Stop",1,"Stop before the next shot. Completed versions stay available.",false),
             button("Run","Match shots",1.65,"Apply a new local HeroMatch version to each selected shot.",false,primary)}
@@ -899,12 +1137,17 @@ local plan,focus,last,visiting,reviewAnchor,reviewPass
 local browsing,numberPicker=false,false
 local history={} -- keep earlier recoverable passes until explicitly restored
 local phase,showHelp,cancel,closing="idle",false,false,false
-local function busy() return phase=="running" or phase=="restoring" end
+local function busy() return phase=="running" or phase=="restoring" or phase=="capturing" or phase=="clearing" end
 local function plural(n,s) return n.." "..s..(n==1 and "" or "s") end
 -- The Restore stack only exists in this dispatcher. Bind confirmation to
 -- the pending pass without replacing the review position or recovery note.
-local closePass,exiting
+local closePass,exiting,clearing
+local function cancelClear()
+    clearing=nil
+    for _,item in ipairs({w.ClearText,w.Reset,w.Remove,w.NeverMind}) do item.Visible=false;item.Enabled=false end
+end
 local function closePrompt(pass)
+    cancelClear()
     closePass=pass
     local show=pass~=nil
     w.CloseWarning.Visible=show
@@ -913,6 +1156,7 @@ local function closePrompt(pass)
 end
 closePrompt(nil)
 local function dismissClose()
+    if clearing then cancelClear() end
     if closePass then closePrompt(nil) end
 end
 local function exitPanel()
@@ -1144,12 +1388,17 @@ local function actions()
     end
     w.Live.Visible=ready and n>0
     w.Live.Enabled=ready and n>0
+    w.Capture.Visible=adding and plan.node~=nil
+    w.Capture.Enabled=w.Capture.Visible
     w.Refresh.Visible=phase~="pinned" and not running
     w.Refresh.Enabled=not running
     w.Shots.Visible=not not (plan and #plan.rows>0)
     w.Run.Visible=picking or phase=="running"
     w.Run.Enabled=ready and n>0
     w.Run.Text=running and "Matching…" or (ready and ("Match "..plural(n,"shot")) or "Match shots")
+    w.Clear.Visible=not running and plan~=nil and not plan.clean and
+        (adding or (phase=="review" and plan==last and #plan.done>0))
+    w.Clear.Enabled=w.Clear.Visible
     w.Restore.Enabled=not running and pending()>0
     w.Restore.Visible=last~=nil and not running
     local rows=liveRows()
@@ -1165,8 +1414,8 @@ local function actions()
     w.Toggle.StyleSheet=browse and primary or secondary
     w.Refresh.StyleSheet=(phase=="idle" or (phase=="review" and not last)) and primary or secondary
     if last and last~=plan then w.Restore.Text="Restore last pass" else w.Restore.Text="Restore versions" end
-    w.Stop.Visible=running
-    w.Stop.Enabled=running and not cancel
+    w.Stop.Visible=running and phase~="capturing"
+    w.Stop.Enabled=w.Stop.Visible and not cancel
     w.Select.Visible=picking or browse
     w.Toggle.Visible=picking or browse
     w.Select.Enabled=browse or (ready and #plan.list>0)
@@ -1357,6 +1606,73 @@ function win.On.Select.Clicked()
     focus=nil;hint(selectionHint);actions()
 end
 function win.On.Help.Clicked() dismissClose();showHelp=not showHelp;guide() end
+local function clearScopeReady()
+    if phase=="review" or (slotSelection(plan)==plan.node and not w.Numbers.Text:find("%S")
+        and (w.Whole.Checked==true)==(plan.whole==true)) then return true end
+    note("Apply the shot selection before clearing.",true)
+    return false
+end
+function win.On.Clear.Clicked()
+    if visiting or busy() or not plan or plan.clean or not w.Clear.Enabled or not clearScopeReady() then return end
+    local ok,p=pcall(cleanupPlan,plan,"reset")
+    if not ok then note(tostring(p),true);return end
+    dismissClose()
+    clearing=p
+    w.ClearText.Text=#p.list==1 and "Hero only   ·   New version" or "Hero + "..plural(#p.list-1,"shot").."   ·   New versions"
+    for _,item in ipairs({w.ClearText,w.Reset,w.Remove,w.NeverMind}) do item.Visible=true;item.Enabled=true end
+    w.Message.Visible=false
+end
+function win.On.NeverMind.Clicked() cancelClear();w.Message.Visible=w.Message.Text~="" end
+local function confirmedClear(mode)
+    if not clearing or busy() or visiting or not clearScopeReady() then return end
+    local p=clearing
+    cancelClear()
+    p.clean=mode
+    local previous,prior=plan,phase
+    plan=p;phase="clearing";cancel=false;closing=false
+    fill();actions()
+    local ok,msg=pcall(cleanup,p,function(n,r,total)
+        w.Summary.Text="Clearing   ·   "..n.." of "..total
+        hint(r.tc.."   ·   "..r.name)
+        note("Keep Resolve in front.")
+        disp:StepLoop()
+    end,function()return cancel end)
+    if #p.recovery>0 then
+        history[#history+1]=p;last=p
+        phase="review"
+        for _,r in ipairs(p.list) do paint(r) end
+        local result=ok and not cancel and "Cleared" or "Stopped"
+        w.Summary.Text=result.."   ·   "..#p.done.." of "..#p.list.." versions"
+        hint("Restore versions brings back the previous grades.")
+        if not ok then note(tostring(msg),true)
+        elseif cancel then note("Stopped. Use Restore versions to undo.")
+        elseif mode=="remove" then note("HeroMatch removed. Other nodes kept.")
+        elseif not previous.node then note("Press Add Hero Shot. Choose fixed node 01 to reuse these effects.")
+        else note("Ready. Press Add Hero Shot to start again.") end
+    else
+        plan=previous;phase=prior;fill();reviewPass=plan.review
+        w.Summary.Text="No versions cleared"
+        note(not ok and tostring(msg) or "Stopped. No changes.",true)
+    end
+    if closing then closing=false;win:Show() end
+    cancel=false;actions();guide()
+end
+function win.On.Reset.Clicked() confirmedClear("reset") end
+function win.On.Remove.Clicked() confirmedClear("remove") end
+function win.On.Capture.Clicked()
+    if visiting or not plan or not plan.node or (phase~="pinned" and phase~="ready") then return end
+    local before=phase
+    phase="capturing";w.Live.Checked=false;actions()
+    note("Capturing the hero. Keep Resolve in front.")
+    local ok,count=pcall(captureHero,plan)
+    phase=before
+    w.Live.Checked=ok
+    actions()
+    if ok then
+        note("Hero captured   ·   "..plural(count,"frame").."   ·   "..plan.tc)
+    else note(tostring(count),true) end
+    if closing then closing=false;win:Show() end
+end
 function win.On.Refresh.Clicked() refresh() end
 function win.On.HeroMatchLive06.Close()
     if exiting then return end

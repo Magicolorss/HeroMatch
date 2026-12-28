@@ -21,7 +21,7 @@ else
   echo "Use Lua 5.1 or Resolve's fuscript for the group and panel tests." >&2
   exit 1
 fi
-for name in group queue panel selection scan continuity visibility recovery resolve_flags fixed; do
+for name in group queue panel selection scan continuity visibility recovery resolve_flags fixed cleanup; do
     if [[ "$L" == */fuscript ]]; then
         "$L" -l lua tests/$name.lua | grep 'PASS'
     else

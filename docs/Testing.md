@@ -1,10 +1,14 @@
 # Testing HeroMatch 0.7.0
 
-## What has been verified
+## Same-scene camera test
+
+See the [12-angle report](Scene-04.md) and [numerical readbacks](Scene-04.csv). With Strict review enabled all twelve different camera shots bypassed correction. In a second set of local versions, Strict review off produced twelve locked corrections. Always inspect the OFX status. A completed node copy alone cannot confirm a match.
+
+## Earlier controlled baseline
 
 The matching workflow used for the public preview was exercised in **DaVinci Resolve Studio 21.2.2.9** on Apple Silicon. Resolve’s Color Management panel showed **ACES 2.0**, **ACEScct** and **Rec.709 BT.1886**. The test used predecoded Sony F65 camera data and a controlled input generator. **No Input Transform** was specific to that setup. Use the correct camera input transform for your own material.
 
-Each timeline used one hero and **three repetitions of four variations of the same take**. This exercised the queue, version management and response to known changes. It leaves performance across different camera angles and lighting an open question. The host used a per-user installation. A facility should verify the system installer on a test machine before deployment.
+Each timeline used one hero and **three repetitions of four variations of the same take**. This exercised the queue, version management and response to known changes. The separate test above covers different angles in one setting. The host used a per-user installation. A facility should verify the system installer on a test machine before deployment.
 
 | Check | 24 fps | 25 fps |
 | --- | ---: | ---: |

@@ -32,6 +32,10 @@ Set the project to **ACEScct**, verify the ACES version and assign the appropria
 - For **3 or 5 frames**, press **Scan Frames**, wait for the playhead to return, then capture the hero or check and freeze the target within 60 seconds of starting the scan. Check the accepted frame count. Use **Require all frames** to reject partial scans.
 - **Stop** ends the pass between clips. Use **Restore versions** before closing the panel to reselect the original target grades. It keeps the generated versions. Retry blocked rows after resolving locks or changes. After closing the panel, switch back manually using Resolve’s local versions. Re-enable the hero node before another capture.
 
+## When the image looks unchanged
+
+Use **Check Match**. A **Live bypass** message means the node has left that frame unchanged. In our [same-scene camera test](docs/Scene-04.md), Strict review bypassed every different camera angle. A controlled comparison with Strict review off produced 12 corrections. Inspect the result, especially faces against different backgrounds, before accepting any correction.
+
 ## What the match measures
 
 HeroMatch compares sampled tonal distributions in linear light using CAT16 by default, with Bradford available for new captures. It estimates global exposure and color balance. A tight close-up, a bright window or a lighting change can shift the distribution even when the camera settings agree. Review cuts in motion and preserve intentional changes in light.
